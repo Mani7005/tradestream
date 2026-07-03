@@ -19,6 +19,9 @@ export const TOPICS = {
 export const USE_KAFKA = process.env.USE_KAFKA !== "false" && !!process.env.KAFKA_BROKERS;
 
 const brokers = (process.env.KAFKA_BROKERS || "localhost:9092").split(",");
+console.log("USE_KAFKA =", USE_KAFKA);
+console.log("KAFKA_BROKERS =", process.env.KAFKA_BROKERS);
+console.log("BROKERS =", brokers);
 const useSasl = process.env.KAFKA_SASL_USERNAME && process.env.KAFKA_SASL_PASSWORD;
 
 export const kafka = USE_KAFKA

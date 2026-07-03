@@ -1,31 +1,72 @@
+import WebSocket from "ws";
+import dotenv from "dotenv";
 import { setLatestPrice, getLatestPrice } from "../redisClient.js";
 
-export const SYMBOLS = ["AAPL", "TSLA", "NVDA", "GOOGL", "MSFT"];
 
-const SEED_PRICES = { AAPL: 190, TSLA: 250, NVDA: 120, GOOGL: 175, MSFT: 430 };
 
-/**
- * In production this would call AlphaVantage / Yahoo Finance. To keep the simulator
- * self-contained and free of external API keys, this generates a realistic random walk
- * seeded from real-world-ish starting prices, on the same cadence (every minute) the
- * project spec calls for. Swap fetchExternalPrice() for a real API call when ready.
- */
-export function startMarketDataFeed(io, intervalMs = 5000) {
-  SYMBOLS.forEach(async (symbol) => {
-    const existing = await getLatestPrice(symbol);
-    if (!existing) await setLatestPrice(symbol, SEED_PRICES[symbol]);
+export const SYMBOLS = [
+  "AAPL",
+  "MSFT",
+  "NVDA",
+  "TSLA",
+  "GOOGL",
+];
+
+let socket = null;
+
+export async function startMarketDataFeed(io) {
+  const apiKey = process.env.FINNHUB_API_KEY;
+
+  if (!apiKey) {
+    throw new Error("Missing FINNHUB_API_KEY");
+  }
+
+  socket = new WebSocket(
+    `wss://ws.finnhub.io?token=${apiKey}`
+  );
+
+  socket.on("open", () => {
+    console.log("[market] Connected to Finnhub");
+
+    SYMBOLS.forEach(symbol => {
+      socket.send(
+        JSON.stringify({
+          type: "subscribe",
+          symbol
+        })
+      );
+    });
   });
 
-  setInterval(async () => {
-    for (const symbol of SYMBOLS) {
-      const current = Number((await getLatestPrice(symbol)) || SEED_PRICES[symbol]);
-      const pctMove = (Math.random() - 0.5) * 0.01; // +/-0.5% drift
-      const next = Math.max(1, current * (1 + pctMove));
-      const rounded = Math.round(next * 100) / 100;
-      await setLatestPrice(symbol, rounded);
-      io.emit("market:price", { symbol, price: rounded, timestamp: Date.now() });
-    }
-  }, intervalMs);
+  socket.on("message", async (raw) => {
+  try {
+    const message = JSON.parse(raw.toString());
 
-  console.log("[market-data] feed started");
+    if (message.type !== "trade") return;
+
+    for (const trade of message.data) {
+      try {
+        await setLatestPrice(trade.s, trade.p);
+      } catch (err) {
+        console.error("[market] Redis write failed:", err.message);
+      }
+
+      io.emit("market:price", {
+        symbol: trade.s,
+        price: trade.p,
+        timestamp: trade.t,
+      });
+    }
+  } catch (err) {
+    console.error("[market] Error processing message:", err);
+  }
+});
+
+  socket.on("close", () => {
+    console.log("[market] Finnhub disconnected");
+  });
+
+  socket.on("error", err => {
+    console.error(err);
+  });
 }

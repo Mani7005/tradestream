@@ -50,8 +50,14 @@ services:
       - postgres
       - redis
       - kafka
+
     ports:
       - "4000:4000"
+    
+    
+    env_file:
+      - ./backend/.env  
+
     environment:
       PORT: 4000
       DATABASE_URL: postgres://tradestream:tradestream@postgres:5432/tradestream

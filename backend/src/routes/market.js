@@ -2,8 +2,10 @@ import { Router } from "express";
 import { pool } from "../db.js";
 import { getLatestPrice } from "../redisClient.js";
 import { SYMBOLS } from "../services/marketDataService.js";
+import YahooFinance from "yahoo-finance2";
 
 const router = Router();
+import YahooFinance from "yahoo-finance2";
 
 router.get("/symbols", async (_req, res) => {
   const prices = await Promise.all(
@@ -19,10 +21,8 @@ router.get("/price/:symbol", async (req, res) => {
   res.json({ symbol, price: Number(price) });
 });
 
-/**
- * Candlestick aggregation (advanced feature) — buckets executed trades into OHLCV
- * candles directly from the trades table, on a configurable interval.
- */
+
+
 router.get("/candles/:symbol", async (req, res) => {
   const symbol = req.params.symbol.toUpperCase();
   const intervalMinutes = Math.max(1, Number(req.query.intervalMinutes) || 5);
