@@ -1,5 +1,5 @@
-import React, { useState, useCallback } from "react";
-import { Routes, Route, Navigate, NavLink } from "react-router-dom";
+import React, { useState, useCallback, useEffect } from "react";
+import { Routes, Route, Navigate, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "./lib/authContext.jsx";
 import Intro from "./components/Intro.jsx";
 import Login from "./pages/Login.jsx";
@@ -9,6 +9,14 @@ import OrderBookPage from "./pages/OrderBookPage.jsx";
 import Portfolio from "./pages/Portfolio.jsx";
 import TradeHistory from "./pages/TradeHistory.jsx";
 
+const LINKS = [
+  { to: "/", end: true, label: "Dashboard" },
+  { to: "/trade", label: "Trade" },
+  { to: "/orderbook", label: "Order Book" },
+  { to: "/portfolio", label: "Portfolio" },
+  { to: "/history", label: "History" },
+];
+
 function Protected({ children }) {
   const { token } = useAuth();
   if (!token) return <Navigate to="/login" replace />;
@@ -17,24 +25,70 @@ function Protected({ children }) {
 
 function Shell({ children }) {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const initial = (user?.email?.[0] || "?").toUpperCase();
+
+  const navItemClass = ({ isActive }) => `nav-item${isActive ? " active" : ""}`;
+
   return (
     <div className="shell">
-      <aside className="sidebar">
-        <div className="sidebar-logo">
-          <div className="sidebar-logo-text">Trade<em>Stream</em></div>
+      <header className={`navbar${scrolled ? " scrolled" : ""}`}>
+        <div className="navbar-left">
+          <div className="navbar-logo" onClick={() => navigate("/")}>
+            Trade<em>Stream</em>
+            <span className="navbar-logo-dot" />
+          </div>
+          <nav className="navbar-nav">
+            {LINKS.map((l) => (
+              <NavLink key={l.to} to={l.to} end={l.end} className={navItemClass}>
+                {l.label}
+              </NavLink>
+            ))}
+          </nav>
         </div>
-        <nav className="sidebar-nav">
-          <NavLink to="/" end className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}>Dashboard</NavLink>
-          <NavLink to="/trade" className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}>Trade</NavLink>
-          <NavLink to="/orderbook" className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}>Order Book</NavLink>
-          <NavLink to="/portfolio" className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}>Portfolio</NavLink>
-          <NavLink to="/history" className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}>History</NavLink>
-        </nav>
-        <div className="sidebar-footer">
-          <div className="sidebar-user-email">{user?.email}</div>
+
+        <div className="navbar-right">
+          <div className="navbar-user">
+            <span className="navbar-user-avatar">{initial}</span>
+            <span className="navbar-user-email">{user?.email}</span>
+          </div>
           <button className="btn-logout" onClick={logout}>Sign out</button>
+          <button
+            className={`navbar-burger${menuOpen ? " open" : ""}`}
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label="Toggle menu"
+          >
+            <span /><span /><span />
+          </button>
         </div>
-      </aside>
+      </header>
+
+      {menuOpen && (
+        <nav className="navbar-mobile-menu">
+          {LINKS.map((l) => (
+            <NavLink
+              key={l.to}
+              to={l.to}
+              end={l.end}
+              className={navItemClass}
+              onClick={() => setMenuOpen(false)}
+            >
+              {l.label}
+            </NavLink>
+          ))}
+        </nav>
+      )}
+
       <main className="main">{children}</main>
     </div>
   );

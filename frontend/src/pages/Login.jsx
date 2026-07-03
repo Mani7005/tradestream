@@ -22,15 +22,13 @@ export default function Login() {
   return (
     <div className="auth-wrap">
       <div className="auth-left">
-        <div className="auth-logo">Trade<em>Stream</em></div>
-        <div className="auth-tagline">
-          A <strong>distributed trading engine</strong> with real-time order matching,
-          price-time priority heaps, and WebSocket market feeds.
-        </div>
+       
+        
       </div>
 
       <div className="auth-right">
         <div className="auth-form-wrap">
+          <div className="auth-logo">Trade<em>Stream</em></div>
           <div className="auth-title">{mode === "login" ? "Welcome back" : "Create account"}</div>
           <div className="auth-subtitle">{mode === "login" ? "Sign in to your trading account" : "Set up a new trading account"}</div>
 
@@ -62,9 +60,7 @@ export default function Login() {
             }
           </div>
 
-          <div className="auth-hint">
-            demo@tradestream.io<br />password123
-          </div>
+          
         </div>
       </div>
     </div>

@@ -4,11 +4,24 @@ import { getSocket } from "../lib/socket.js";
 
 const fmt = (n) => Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+function Sparkline({ data = [] }) {
+  if (data.length < 2) return <svg className="sparkline" viewBox="0 0 100 32" />;
+  const min = Math.min(...data), max = Math.max(...data), range = max - min || 1;
+  const pts = data.map((v, i) => `${(i / (data.length - 1)) * 100},${30 - ((v - min) / range) * 26}`).join(" ");
+  const up = data[data.length - 1] >= data[0];
+  return (
+    <svg className="sparkline" viewBox="0 0 100 32" preserveAspectRatio="none">
+      <polyline points={pts} fill="none" stroke={up ? "var(--green)" : "var(--red)"} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export default function Dashboard() {
   const [portfolio, setPortfolio] = useState(null);
   const [symbols, setSymbols] = useState([]);
   const prevPrices = useRef({});
   const [flashes, setFlashes] = useState({});
+  const [history, setHistory] = useState({});
 
   async function load() {
     const [{ data: p }, { data: m }] = await Promise.all([
@@ -17,6 +30,11 @@ export default function Dashboard() {
     ]);
     setPortfolio(p);
     setSymbols(m.symbols);
+    setHistory(h => {
+      const next = { ...h };
+      m.symbols.forEach(s => { if (!next[s.symbol]) next[s.symbol] = Array(20).fill(s.price); });
+      return next;
+    });
   }
 
   useEffect(() => {
@@ -35,6 +53,7 @@ export default function Dashboard() {
       }
       prevPrices.current[symbol] = price;
       setSymbols(prev => prev.map(s => s.symbol === symbol ? { ...s, price } : s));
+      setHistory(h => ({ ...h, [symbol]: [...(h[symbol] || [price]), price].slice(-20) }));
     };
     socket.on("market:price", onPrice);
     socket.on("portfolio:update", load);
@@ -66,7 +85,7 @@ export default function Dashboard() {
         <div className="card-label" style={{ marginBottom: 16 }}>Live Market</div>
         <table>
           <thead>
-            <tr><th>Symbol</th><th>Last Price</th><th>Change</th></tr>
+            <tr><th>Symbol</th><th>Chart</th><th>Last Price</th><th>Change</th></tr>
           </thead>
           <tbody>
             {symbols.map(s => {
@@ -74,6 +93,7 @@ export default function Dashboard() {
               return (
                 <tr key={s.symbol}>
                   <td style={{ fontFamily: "var(--font-mono)", fontWeight: 500, color: "var(--text)", letterSpacing: 1 }}>{s.symbol}</td>
+                  <td><Sparkline data={history[s.symbol]} /></td>
                   <td className={`mono${flash ? ` flash-${flash}` : ""}`}>${Number(s.price).toFixed(2)}</td>
                   <td><span className={flash === "up" ? "up" : flash === "down" ? "down" : ""} style={{ fontFamily: "var(--font-mono)", fontSize: 12 }}>
                     {flash === "up" ? "▲" : flash === "down" ? "▼" : "—"}
