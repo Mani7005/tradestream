@@ -2,15 +2,42 @@ import { Router } from "express";
 import { pool } from "../db.js";
 import { getLatestPrice } from "../redisClient.js";
 import { SYMBOLS } from "../services/marketDataService.js";
-import YahooFinance from "yahoo-finance2";
+
 
 const router = Router();
-import YahooFinance from "yahoo-finance2";
+
 
 router.get("/symbols", async (_req, res) => {
+  const apiKey = process.env.FINNHUB_API_KEY;
+
   const prices = await Promise.all(
-    SYMBOLS.map(async (symbol) => ({ symbol, price: Number(await getLatestPrice(symbol)) }))
+    SYMBOLS.map(async (symbol) => {
+      let price = await getLatestPrice(symbol);
+
+      // If Redis doesn't have a price (e.g. market closed on startup),
+      // fetch the latest quote from Finnhub.
+      if (!price) {
+        try {
+          const response = await fetch(
+            `https://finnhub.io/api/v1/quote?symbol=${symbol}&token=${apiKey}`
+          );
+
+          const data = await response.json();
+
+          price = data.c;
+        } catch (err) {
+          console.error(`Failed to fetch ${symbol}`, err);
+          price = 0;
+        }
+      }
+
+      return {
+        symbol,
+        price: Number(price),
+      };
+    })
   );
+
   res.json({ symbols: prices });
 });
 

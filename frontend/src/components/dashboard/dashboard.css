@@ -1,0 +1,159 @@
+.dashboard-hero{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:40px;
+    margin-bottom:40px;
+}
+
+.hero-tag{
+    color:#d4af37;
+    letter-spacing:3px;
+    font-size:.8rem;
+    text-transform:uppercase;
+    margin-bottom:12px;
+}
+
+.hero-title{
+    font-size:3rem;
+    margin:0;
+}
+
+.hero-subtitle{
+    max-width:650px;
+    color:#9ca3af;
+    line-height:1.7;
+}
+
+.market-status{
+    display:flex;
+    align-items:center;
+    gap:16px;
+    padding:18px 24px;
+    border-radius:18px;
+    background:#141414;
+    border:1px solid rgba(212,175,55,.2);
+}
+
+.status-dot{
+    width:12px;
+    height:12px;
+    border-radius:50%;
+    background:#ef4444;
+}
+
+.market-status p{
+    margin:4px 0 0;
+    color:#9ca3af;
+    font-size:.9rem;
+}
+
+.summary-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+    gap:24px;
+    margin-bottom:40px;
+}
+
+.summary-card{
+    background:#161616;
+    border:1px solid rgba(255,255,255,.05);
+    border-radius:22px;
+    padding:28px;
+    transition:.3s;
+    cursor:pointer;
+}
+
+.summary-card:hover{
+    transform:translateY(-5px);
+    border-color:#d4af37;
+    box-shadow:0 15px 35px rgba(0,0,0,.35);
+}
+
+
+
+.summary-title{
+    color:#9ca3af;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    font-size:.8rem;
+}
+
+.summary-value{
+    margin-top:12px;
+    font-size:2rem;
+    font-weight:700;
+}
+
+.summary-subtitle{
+    margin-top:8px;
+    color:#777;
+}
+
+.section-title{
+    font-size:1.2rem;
+    font-weight:700;
+    margin-bottom:18px;
+}
+
+.market-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:22px;
+}
+
+.market-card{
+    background:#171717;
+    border-radius:20px;
+    border:1px solid rgba(255,255,255,.05);
+    padding:22px;
+    cursor:pointer;
+    transition:.3s;
+}
+
+.market-card:hover{
+    transform:translateY(-6px);
+    border-color:#d4af37;
+}
+
+.market-card-active{
+    border:1px solid #d4af37;
+    background:#1b1b1b;
+}
+
+.market-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.market-symbol{
+    font-size:1.3rem;
+    font-weight:700;
+}
+
+.market-company{
+    margin-top:6px;
+    color:#8b8b8b;
+    font-size:.85rem;
+}
+
+.market-price{
+    margin-top:24px;
+    font-size:2rem;
+    font-weight:700;
+}
+
+.market-footer{
+    margin-top:20px;
+    color:#888;
+    font-size:.8rem;
+}
+
+.live-dot{
+    width:10px;
+    height:10px;
+    border-radius:50%;
+    background:#10b981;
+    box-shadow:0 0 10px #10b981;
+}

@@ -2,6 +2,9 @@ import React, { useEffect, useState, useRef } from "react";
 import { api } from "../lib/api.js";
 import { getSocket } from "../lib/socket.js";
 import LiveChart from "../components/dashboard/LiveChart";
+import DashboardHero from "../components/dashboard/DashboardHero";
+import SummaryCards from "../components/dashboard/SummaryCards";
+import MarketOverview from "../components/dashboard/MarketOverview";
 
 const fmt = (n) => Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -80,81 +83,22 @@ export default function Dashboard() {
 
   return (
   <div>
-    <div className="page-heading">Overview</div>
+    
 
-    <div className="grid g3 mb2">
-      <div className="card">
-        <div className="card-label">Cash Balance</div>
-        <div className="card-value">${fmt(portfolio.user.balance)}</div>
-      </div>
+    <DashboardHero />
+    <SummaryCards portfolio={portfolio} />
 
-      <div className="card">
-        <div className="card-label">Holdings Value</div>
-        <div className="card-value gold">
-          ${fmt(portfolio.totalMarketValue)}
-        </div>
-      </div>
-
-      <div className="card">
-        <div className="card-label">Net Worth</div>
-        <div className="card-value">
-          ${fmt(portfolio.netWorth)}
-        </div>
-      </div>
-    </div>
+    <MarketOverview
+    symbols={symbols}
+    selectedSymbol={selectedSymbol}
+    setSelectedSymbol={setSelectedSymbol}
+    />
 
     <LiveChart
       symbol={selectedSymbol}
       history={history[selectedSymbol] || []}
     />
 
-    <div className="card" style={{ marginTop: 24 }}>
-  <div className="card-label" style={{ marginBottom: 16 }}>
-    Live Market
-  </div>
-
-  <table>
-    <thead>
-      <tr>
-        <th>Symbol</th>
-        <th>Last Price</th>
-        <th>Status</th>
-      </tr>
-    </thead>
-
-    <tbody>
-      {symbols.map((s) => {
-        const flash = flashes[s.symbol];
-
-        return (
-          <tr
-            key={s.symbol}
-            onClick={() => setSelectedSymbol(s.symbol)}
-            style={{ cursor: "pointer" }}
-          >
-            <td>{s.symbol}</td>
-
-            <td
-              className={`mono ${
-                flash ? `flash-${flash}` : ""
-              }`}
-            >
-              ${Number(s.price).toFixed(2)}
-            </td>
-
-            <td>
-              {flash === "up"
-                ? "🟢"
-                : flash === "down"
-                ? "🔴"
-                : "⚪"}
-            </td>
-          </tr>
-        );
-      })}
-    </tbody>
-  </table>
-</div>
   </div>
 );
 }

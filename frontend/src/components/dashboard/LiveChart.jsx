@@ -9,12 +9,12 @@ import {
 
 export default function LiveChart({ symbol, history = [] }) {
   return (
-    <div className="card" style={{ height: 420 }}>
+    <div className="card" style={{ height: 425 }}>
       <div
         style={{
           display: "flex",
           justifyContent: "space-between",
-          marginBottom: 20,
+          marginBottom: 25,
         }}
       >
         <div>
@@ -23,7 +23,7 @@ export default function LiveChart({ symbol, history = [] }) {
         </div>
       </div>
 
-      <ResponsiveContainer width="100%" height="90%">
+      <ResponsiveContainer width="100%" height="80%">
         <LineChart data={history}>
           <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
 
