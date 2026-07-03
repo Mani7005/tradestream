@@ -16,46 +16,55 @@ export default function Login() {
       if (mode === "login") await login(email, password);
       else await signup(name, email, password);
       navigate("/");
-    } catch {
-      // error already captured in context
-    }
+    } catch {}
   }
 
   return (
-    <div className="auth-wrapper">
-      <div className="card auth-card">
-        <div className="logo" style={{ marginBottom: 20, fontSize: 22, fontWeight: 700 }}>
-          Trade<span style={{ color: "var(--accent)" }}>Stream</span>
+    <div className="auth-wrap">
+      <div className="auth-left">
+        <div className="auth-logo">Trade<em>Stream</em></div>
+        <div className="auth-tagline">
+          A <strong>distributed trading engine</strong> with real-time order matching,
+          price-time priority heaps, and WebSocket market feeds.
         </div>
-        <form onSubmit={handleSubmit}>
-          {mode === "signup" && (
-            <div className="form-row">
-              <label>Name</label>
-              <input value={name} onChange={(e) => setName(e.target.value)} required />
+      </div>
+
+      <div className="auth-right">
+        <div className="auth-form-wrap">
+          <div className="auth-title">{mode === "login" ? "Welcome back" : "Create account"}</div>
+          <div className="auth-subtitle">{mode === "login" ? "Sign in to your trading account" : "Set up a new trading account"}</div>
+
+          <form onSubmit={handleSubmit}>
+            {mode === "signup" && (
+              <div className="field">
+                <label>Full Name</label>
+                <input value={name} onChange={e => setName(e.target.value)} placeholder="Your name" required />
+              </div>
+            )}
+            <div className="field">
+              <label>Email</label>
+              <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required />
             </div>
-          )}
-          <div className="form-row">
-            <label>Email</label>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <div className="field">
+              <label>Password</label>
+              <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" required />
+            </div>
+            <button className="btn btn-primary" type="submit" disabled={loading}>
+              {loading ? "Please wait..." : mode === "login" ? "Sign in" : "Create account"}
+            </button>
+            {error && <div className="error-msg">{error}</div>}
+          </form>
+
+          <div className="auth-switch">
+            {mode === "login"
+              ? <>No account? <a onClick={() => setMode("signup")}>Sign up</a></>
+              : <>Have an account? <a onClick={() => setMode("login")}>Sign in</a></>
+            }
           </div>
-          <div className="form-row">
-            <label>Password</label>
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+
+          <div className="auth-hint">
+            demo@tradestream.io<br />password123
           </div>
-          <button className="primary" type="submit" disabled={loading}>
-            {loading ? "Please wait..." : mode === "login" ? "Log in" : "Create account"}
-          </button>
-          {error && <div className="error-text">{error}</div>}
-        </form>
-        <div style={{ marginTop: 16, fontSize: 13, color: "var(--muted)" }}>
-          {mode === "login" ? (
-            <>No account? <a href="#" onClick={() => setMode("signup")}>Sign up</a></>
-          ) : (
-            <>Already have an account? <a href="#" onClick={() => setMode("login")}>Log in</a></>
-          )}
-        </div>
-        <div style={{ marginTop: 12, fontSize: 12, color: "var(--muted)" }}>
-          Demo login is pre-filled: demo@tradestream.io / password123 (run the backend seed script first).
         </div>
       </div>
     </div>

@@ -24,53 +24,63 @@ export default function Trade() {
     loadOrders();
     const socket = getSocket();
     if (!socket) return;
-    const onOrderUpdate = () => loadOrders();
-    socket.on("order:update", onOrderUpdate);
-    return () => socket.off("order:update", onOrderUpdate);
+    socket.on("order:update", loadOrders);
+    return () => socket.off("order:update", loadOrders);
   }, []);
 
-  async function submitOrder(e) {
+  async function submit(e) {
     e.preventDefault();
-    setMessage(null);
-    setError(null);
+    setMessage(null); setError(null);
     try {
-      const payload = {
-        symbol,
-        side,
-        orderType,
+      const { data } = await api.post("/orders", {
+        symbol, side, orderType,
         quantity: Number(quantity),
         price: orderType === "LIMIT" ? Number(price) : undefined,
         stopPrice: orderType === "STOP_LOSS" ? Number(stopPrice) : undefined,
-      };
-      const { data } = await api.post("/orders", payload);
-      setMessage(`Order #${data.order.id} accepted (${data.order.status})`);
+      });
+      setMessage(`Order #${data.order.id} placed — ${data.order.status}`);
       loadOrders();
     } catch (err) {
       setError(err.response?.data?.error || "Failed to place order");
     }
   }
 
-  async function cancelOrder(id) {
+  async function cancel(id) {
     await api.delete(`/orders/${id}`);
     loadOrders();
   }
 
   return (
     <div>
-      <h2>Trade</h2>
-      <div className="grid grid-2">
-        <div className="card">
-          <form onSubmit={submitOrder}>
-            <div className="form-row">
-              <label>Symbol</label>
-              <select value={symbol} onChange={(e) => setSymbol(e.target.value)}>
-                {SYMBOLS.map((s) => <option key={s} value={s}>{s}</option>)}
-              </select>
-            </div>
+      <div className="page-heading">Trade</div>
+      <div className="grid g2">
 
-            <div className="form-row">
+        <div className="card">
+          <div className="card-label" style={{ marginBottom: 20 }}>Place Order</div>
+
+          <div className="symbol-tabs">
+            {SYMBOLS.map(s => (
+              <div key={s} className={`sym-tab${s === symbol ? " active" : ""}`} onClick={() => setSymbol(s)}>{s}</div>
+            ))}
+          </div>
+
+          <div className="side-toggle">
+            <button
+              type="button"
+              className={`side-btn${side === "BUY" ? " active-buy" : ""}`}
+              onClick={() => setSide("BUY")}
+            >Buy</button>
+            <button
+              type="button"
+              className={`side-btn${side === "SELL" ? " active-sell" : ""}`}
+              onClick={() => setSide("SELL")}
+            >Sell</button>
+          </div>
+
+          <form onSubmit={submit}>
+            <div className="field">
               <label>Order Type</label>
-              <select value={orderType} onChange={(e) => setOrderType(e.target.value)}>
+              <select value={orderType} onChange={e => setOrderType(e.target.value)}>
                 <option value="LIMIT">Limit</option>
                 <option value="MARKET">Market</option>
                 <option value="STOP_LOSS">Stop Loss</option>
@@ -78,76 +88,65 @@ export default function Trade() {
             </div>
 
             {orderType === "LIMIT" && (
-              <div className="form-row">
-                <label>Limit Price</label>
-                <input type="number" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} required />
+              <div className="field">
+                <label>Limit Price ($)</label>
+                <input type="number" step="0.01" value={price} onChange={e => setPrice(e.target.value)} placeholder="0.00" required />
               </div>
             )}
-
             {orderType === "STOP_LOSS" && (
-              <div className="form-row">
-                <label>Stop Trigger Price</label>
-                <input type="number" step="0.01" value={stopPrice} onChange={(e) => setStopPrice(e.target.value)} required />
+              <div className="field">
+                <label>Stop Trigger ($)</label>
+                <input type="number" step="0.01" value={stopPrice} onChange={e => setStopPrice(e.target.value)} placeholder="0.00" required />
               </div>
             )}
 
-            <div className="form-row">
-              <label>Quantity</label>
-              <input type="number" min="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} required />
+            <div className="field">
+              <label>Quantity (shares)</label>
+              <input type="number" min="1" value={quantity} onChange={e => setQuantity(e.target.value)} required />
             </div>
 
-            <div style={{ display: "flex", gap: 10 }}>
-              <button
-                type="button"
-                className={side === "BUY" ? "buy" : ""}
-                style={{ flex: 1, opacity: side === "BUY" ? 1 : 0.5 }}
-                onClick={() => setSide("BUY")}
-              >
-                BUY
-              </button>
-              <button
-                type="button"
-                className={side === "SELL" ? "sell" : ""}
-                style={{ flex: 1, opacity: side === "SELL" ? 1 : 0.5 }}
-                onClick={() => setSide("SELL")}
-              >
-                SELL
-              </button>
-            </div>
+            <button
+              className={`btn btn-${side === "BUY" ? "buy" : "sell"}`}
+              type="submit"
+              style={{ width: "100%", marginTop: 4 }}
+            >
+              {side === "BUY" ? "Buy" : "Sell"} {symbol}
+            </button>
 
-            <div style={{ marginTop: 16 }}>
-              <button className="primary" type="submit">Place Order</button>
-            </div>
-
-            {message && <div style={{ color: "var(--green)", marginTop: 10, fontSize: 13 }}>{message}</div>}
-            {error && <div className="error-text">{error}</div>}
+            {message && <div style={{ marginTop: 12, color: "var(--green)", fontSize: 12, fontFamily: "var(--font-mono)" }}>{message}</div>}
+            {error && <div className="error-msg">{error}</div>}
           </form>
         </div>
 
         <div className="card">
-          <div className="stat-label" style={{ marginBottom: 12 }}>Your Orders</div>
-          <table>
-            <thead>
-              <tr><th>Symbol</th><th>Side</th><th>Type</th><th>Price</th><th>Qty</th><th>Status</th><th></th></tr>
-            </thead>
-            <tbody>
-              {orders.map((o) => (
-                <tr key={o.id}>
-                  <td>{o.symbol}</td>
-                  <td><span className={`badge ${o.side === "BUY" ? "buy" : "sell"}`}>{o.side}</span></td>
-                  <td>{o.order_type}</td>
-                  <td>{o.price ? `$${Number(o.price).toFixed(2)}` : "—"}</td>
-                  <td>{o.remaining_quantity}/{o.quantity}</td>
-                  <td><span className="badge status">{o.status}</span></td>
-                  <td>
-                    {["OPEN", "PARTIAL", "PENDING"].includes(o.status) && (
-                      <button onClick={() => cancelOrder(o.id)} style={{ fontSize: 12, padding: "4px 8px" }}>Cancel</button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="card-label" style={{ marginBottom: 16 }}>Open Orders</div>
+          {orders.length === 0
+            ? <div className="empty">No orders yet</div>
+            : (
+              <table>
+                <thead>
+                  <tr><th>Symbol</th><th>Side</th><th>Type</th><th>Price</th><th>Qty</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                  {orders.map(o => (
+                    <tr key={o.id}>
+                      <td className="mono">{o.symbol}</td>
+                      <td><span className={`badge ${o.side === "BUY" ? "buy" : "sell"}`}>{o.side}</span></td>
+                      <td style={{ color: "var(--text-3)", fontSize: 11 }}>{o.order_type}</td>
+                      <td className="mono">{o.price ? `$${Number(o.price).toFixed(2)}` : "—"}</td>
+                      <td className="mono">{o.remaining_quantity}/{o.quantity}</td>
+                      <td><span className="badge status">{o.status}</span></td>
+                      <td>
+                        {["OPEN","PARTIAL","PENDING"].includes(o.status) && (
+                          <button className="btn btn-ghost" onClick={() => cancel(o.id)}>Cancel</button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )
+          }
         </div>
       </div>
     </div>
