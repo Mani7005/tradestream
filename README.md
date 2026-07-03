@@ -1,5 +1,7 @@
 # TradeStream — Real-Time Stock Exchange Matching Engine
 
+demo https://tradestream-chi.vercel.app/ 
+
 A distributed stock trading simulator implementing a real-time limit order book, price-time priority matching engine, Kafka event pipeline, WebSocket market feed, portfolio service, and a React trading dashboard.
 
 ## Architecture
