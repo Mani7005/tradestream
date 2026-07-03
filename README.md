@@ -2,6 +2,8 @@
 
 demo https://tradestream-chi.vercel.app/ 
 
+DO CREATE A NEW ACCOUNT BY YOUR OWN MAIL ID
+
 A distributed stock trading simulator implementing a real-time limit order book, price-time priority matching engine, Kafka event pipeline, WebSocket market feed, portfolio service, and a React trading dashboard.
 
 ## Architecture
