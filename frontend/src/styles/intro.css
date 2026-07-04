@@ -1,0 +1,127 @@
+/* ==========================================================================
+   SPLASH SCREEN
+   Minimal wordmark + tagline over a slow, elegant animated backdrop.
+   ========================================================================== */
+
+.intro-overlay {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+  transition: opacity 0.7s var(--ease), transform 0.7s var(--ease);
+}
+.intro-overlay.exit { opacity: 0; transform: scale(1.03); }
+
+.intro-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 68px 68px;
+  animation: grid-move 20s linear infinite;
+  opacity: 0.5;
+}
+@keyframes grid-move { from { transform: translateY(0); } to { transform: translateY(68px); } }
+
+.market-bg { position: absolute; inset: 0; width: 120%; height: 120%; opacity: 0.07; animation: chart-move 22s linear infinite; }
+.market-bg path {
+  stroke: var(--gold);
+  stroke-width: 5;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 14px rgba(212, 175, 55, 0.5));
+}
+@keyframes chart-move { from { transform: translateX(-80px); } to { transform: translateX(60px); } }
+
+.glow { position: absolute; border-radius: 50%; filter: blur(140px); }
+.glow1 { width: 520px; height: 520px; background: var(--gold); opacity: 0.10; top: -180px; left: -180px; animation: float-glow-1 13s ease-in-out infinite; }
+.glow2 { width: 560px; height: 560px; background: var(--blue); opacity: 0.07; bottom: -220px; right: -220px; animation: float-glow-2 16s ease-in-out infinite; }
+@keyframes float-glow-1 { 50% { transform: translate(60px, 40px); } }
+@keyframes float-glow-2 { 50% { transform: translate(-60px, -40px); } }
+
+.intro-content { position: relative; z-index: 20; text-align: center; }
+
+.logo-box {
+  width: 88px;
+  height: 88px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: 1px;
+  border-radius: 24px;
+  border: 1px solid var(--gold-line);
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 0 50px rgba(212, 175, 55, 0.08), inset 0 0 30px rgba(255, 255, 255, 0.04);
+  animation: logo-appear 0.8s var(--ease);
+}
+@keyframes logo-appear {
+  from { opacity: 0; transform: translateY(24px) scale(0.85); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.intro-title {
+  margin-top: 30px;
+  font-family: var(--font-display);
+  font-size: 2.9rem;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  color: #fff;
+  animation: title-reveal 0.9s var(--ease);
+}
+@keyframes title-reveal {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.intro-subtitle {
+  margin-top: 14px;
+  color: var(--text-2);
+  letter-spacing: 3.5px;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+  animation: subtitle-reveal 1.1s var(--ease);
+}
+@keyframes subtitle-reveal {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.intro-line {
+  width: 0;
+  height: 1.5px;
+  margin: 34px auto 0;
+  background: var(--gold);
+  animation: line-grow 1.2s var(--ease) forwards;
+  animation-delay: 0.8s;
+}
+@keyframes line-grow { to { width: 120px; } }
+
+.particle { position: absolute; border-radius: 50%; background: #fff; opacity: 0.22; }
+.p1 { width: 6px; height: 6px; top: 22%; left: 16%; animation: particle1 8s  ease-in-out infinite; }
+.p2 { width: 5px; height: 5px; top: 68%; left: 24%; animation: particle2 11s ease-in-out infinite; }
+.p3 { width: 8px; height: 8px; top: 30%; right: 20%; animation: particle3 9s  ease-in-out infinite; }
+.p4 { width: 4px; height: 4px; bottom: 18%; right: 16%; animation: particle4 13s ease-in-out infinite; }
+.p5 { width: 7px; height: 7px; top: 48%; right: 46%; animation: particle5 10s ease-in-out infinite; }
+@keyframes particle1 { 50% { transform: translateY(-40px); opacity: 0.6; } }
+@keyframes particle2 { 50% { transform: translate(-20px, -60px); opacity: 0.4; } }
+@keyframes particle3 { 50% { transform: translate(35px, 25px); opacity: 0.7; } }
+@keyframes particle4 { 50% { transform: translate(-40px, -35px); opacity: 0.5; } }
+@keyframes particle5 { 50% { transform: translateY(45px); opacity: 0.4; } }
+
+@media (max-width: 768px) {
+  .logo-box { width: 72px; height: 72px; font-size: 1.5rem; border-radius: 20px; }
+  .intro-title { font-size: 2rem; }
+  .intro-subtitle { font-size: 0.68rem; letter-spacing: 2px; padding: 0 20px; }
+}

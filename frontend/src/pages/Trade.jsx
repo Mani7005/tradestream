@@ -56,7 +56,7 @@ export default function Trade() {
       <div className="grid g2">
 
         <div className="card">
-          <div className="card-label" style={{ marginBottom: 20 }}>Place Order</div>
+          <div className="card-label mb">Place Order</div>
 
           <div className="symbol-tabs">
             {SYMBOLS.map(s => (
@@ -106,20 +106,19 @@ export default function Trade() {
             </div>
 
             <button
-              className={`btn btn-${side === "BUY" ? "buy" : "sell"}`}
+              className={`btn btn-${side === "BUY" ? "buy" : "sell"} btn-full`}
               type="submit"
-              style={{ width: "100%", marginTop: 4 }}
             >
               {side === "BUY" ? "Buy" : "Sell"} {symbol}
             </button>
 
-            {message && <div style={{ marginTop: 12, color: "var(--green)", fontSize: 12, fontFamily: "var(--font-mono)" }}>{message}</div>}
+            {message && <div className="success-msg">{message}</div>}
             {error && <div className="error-msg">{error}</div>}
           </form>
         </div>
 
         <div className="card">
-          <div className="card-label" style={{ marginBottom: 16 }}>Open Orders</div>
+          <div className="card-label mb">Open Orders</div>
           {orders.length === 0
             ? <div className="empty">No orders yet</div>
             : (
@@ -132,7 +131,7 @@ export default function Trade() {
                     <tr key={o.id}>
                       <td className="mono">{o.symbol}</td>
                       <td><span className={`badge ${o.side === "BUY" ? "buy" : "sell"}`}>{o.side}</span></td>
-                      <td style={{ color: "var(--text-3)", fontSize: 11 }}>{o.order_type}</td>
+                      <td className="type-cell">{o.order_type}</td>
                       <td className="mono">{o.price ? `$${Number(o.price).toFixed(2)}` : "—"}</td>
                       <td className="mono">{o.remaining_quantity}/{o.quantity}</td>
                       <td><span className="badge status">{o.status}</span></td>

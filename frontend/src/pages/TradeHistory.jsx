@@ -14,7 +14,7 @@ export default function TradeHistory() {
     <div>
       <div className="page-heading">History</div>
       <div className="card">
-        <div className="card-label" style={{ marginBottom: 16 }}>Executed Trades</div>
+        <div className="card-label mb">Executed Trades</div>
         {trades.length === 0
           ? <div className="empty">No executed trades yet.</div>
           : (
@@ -28,12 +28,12 @@ export default function TradeHistory() {
                   const value = Number(t.price) * t.quantity;
                   return (
                     <tr key={t.id}>
-                      <td style={{ fontFamily: "var(--font-mono)", fontWeight: 600, color: "var(--text)", letterSpacing: 1 }}>{t.symbol}</td>
+                      <td className="symbol-cell">{t.symbol}</td>
                       <td><span className={`badge ${isBuyer ? "buy" : "sell"}`}>{isBuyer ? "Bought" : "Sold"}</span></td>
                       <td className="mono">${Number(t.price).toFixed(2)}</td>
                       <td className="mono">{t.quantity}</td>
-                      <td className="mono" style={{ color: "var(--text)" }}>${value.toLocaleString("en-US", { minimumFractionDigits: 2 })}</td>
-                      <td style={{ color: "var(--text-3)", fontSize: 11, fontFamily: "var(--font-mono)" }}>
+                      <td className="mono value-cell">${value.toLocaleString("en-US", { minimumFractionDigits: 2 })}</td>
+                      <td className="time-cell">
                         {new Date(t.executed_at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                       </td>
                     </tr>

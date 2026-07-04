@@ -1,0 +1,207 @@
+/* ==========================================================================
+   LOGIN
+   Minimal, Apple-inspired split layout with a slow animated market backdrop.
+   ========================================================================== */
+
+.login-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  background: var(--bg);
+}
+
+/* ---------------- left: animated backdrop ---------------- */
+.login-left {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 18% 20%, rgba(212, 175, 55, 0.09), transparent 38%),
+    radial-gradient(circle at 82% 78%, rgba(79, 143, 247, 0.08), transparent 42%),
+    #08090a;
+}
+
+.login-left::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 64px 64px;
+  opacity: 0.5;
+  animation: grid-drift 22s linear infinite;
+}
+@keyframes grid-drift {
+  from { transform: translateY(0); }
+  to   { transform: translateY(64px); }
+}
+
+.background-chart {
+  position: absolute;
+  width: 140%;
+  height: 180px;
+  left: -20%;
+  opacity: 0.09;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+.chart1 {
+  top: 14%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 180'%3E%3Cpolyline points='0,120 120,90 220,110 330,60 460,80 610,40 760,70 920,20 1080,45 1200,15' fill='none' stroke='%23d4af37' stroke-width='4'/%3E%3C/svg%3E");
+  animation: slide-left 26s linear infinite;
+}
+.chart2 {
+  top: 44%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 180'%3E%3Cpolyline points='0,90 180,70 310,95 460,55 650,110 840,60 1030,95 1200,40' fill='none' stroke='%234f8ff7' stroke-width='4'/%3E%3C/svg%3E");
+  animation: slide-right 30s linear infinite;
+}
+.chart3 {
+  bottom: 14%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 180'%3E%3Cpolyline points='0,100 120,120 280,70 470,105 630,45 860,70 1040,30 1200,60' fill='none' stroke='%2317c974' stroke-width='4'/%3E%3C/svg%3E");
+  animation: slide-left 34s linear infinite reverse;
+}
+@keyframes slide-left  { from { transform: translateX(0); }       to { transform: translateX(-140px); } }
+@keyframes slide-right { from { transform: translateX(-140px); }  to { transform: translateX(0); } }
+
+.ticker-card {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.035);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 16px;
+  padding: 13px 17px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  opacity: 0.22;
+}
+.ticker-card span { font-size: 11px; color: #b7b7b7; letter-spacing: 0.4px; }
+.ticker-card strong { font-size: 16px; font-family: var(--font-mono); font-weight: 500; }
+
+.card1 { top: 18%; right: 12%; animation: float1 9s  ease-in-out infinite; }
+.card2 { top: 55%; left: 12%;  animation: float2 10s ease-in-out infinite; }
+.card3 { bottom: 18%; right: 20%; animation: float3 11s ease-in-out infinite; }
+.card4 { top: 35%; left: 28%;  animation: float4 12s ease-in-out infinite; }
+@keyframes float1 { 50% { transform: translateY(-16px); } }
+@keyframes float2 { 50% { transform: translate(18px, -12px); } }
+@keyframes float3 { 50% { transform: translateY(18px); } }
+@keyframes float4 { 50% { transform: translate(-16px, 12px); } }
+
+.login-brand-minimal {
+  position: absolute;
+  left: 72px;
+  bottom: 72px;
+  z-index: 5;
+}
+.brand-icon {
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--gold-line);
+  backdrop-filter: blur(16px);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+}
+.login-brand-minimal h1 {
+  margin: 20px 0 0;
+  font-family: var(--font-display);
+  font-size: 2.1rem;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  color: var(--text);
+}
+
+/* ---------------- right: login card ---------------- */
+.login-right {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 400px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  backdrop-filter: blur(24px);
+  padding: 40px;
+  animation: card-in 0.5s var(--ease) both;
+}
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.card-header h2 {
+  font-family: var(--font-ui);
+  margin: 0 0 30px;
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--text);
+}
+
+.login-btn {
+  width: 100%;
+  margin-top: 6px;
+  padding: 15px;
+  border: none;
+  border-radius: 12px;
+  background: var(--gold);
+  color: #1a1206;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.2px;
+  cursor: pointer;
+  transition: transform 0.2s var(--pop-ease), box-shadow 0.2s var(--ease), background 0.2s var(--ease);
+}
+.login-btn:hover:not(:disabled) {
+  background: var(--gold-bright);
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px rgba(212, 175, 55, 0.22);
+}
+.login-btn:active:not(:disabled) { transform: scale(0.98); }
+.login-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.switch-mode {
+  margin-top: 22px;
+  text-align: center;
+  color: var(--text-3);
+  font-size: 13px;
+}
+.switch-mode button {
+  border: none;
+  background: none;
+  color: var(--gold);
+  cursor: pointer;
+  margin-left: 6px;
+  font-weight: 600;
+  font-size: 13px;
+  transition: color 0.2s var(--ease);
+}
+.switch-mode button:hover { color: var(--gold-bright); }
+
+.error-msg {
+  margin-top: 16px;
+  color: var(--red);
+  font-size: 12.5px;
+}
+
+@media (max-width: 950px) {
+  .login-page { grid-template-columns: 1fr; }
+  .login-left { display: none; }
+  .login-right { padding: 24px; border-left: none; }
+  .login-card { padding: 30px; }
+}

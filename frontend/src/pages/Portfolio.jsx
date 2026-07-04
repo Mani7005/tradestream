@@ -21,7 +21,7 @@ export default function Portfolio() {
     return () => { socket.off("portfolio:update", load); socket.off("market:price", load); };
   }, []);
 
-  if (!data) return <div style={{ color: "var(--text-3)", fontFamily: "var(--font-serif)", fontStyle: "italic", marginTop: 80, textAlign: "center" }}>Loading portfolio...</div>;
+  if (!data) return <div className="loading-state">Loading portfolio&hellip;</div>;
 
   const totalPnl = data.positions.reduce((s, p) => s + p.unrealizedPnl, 0);
 
@@ -47,7 +47,7 @@ export default function Portfolio() {
       </div>
 
       <div className="card">
-        <div className="card-label" style={{ marginBottom: 16 }}>Positions</div>
+        <div className="card-label mb">Positions</div>
         {data.positions.length === 0
           ? <div className="empty">No open positions — place a trade to start.</div>
           : (
@@ -61,14 +61,14 @@ export default function Portfolio() {
               <tbody>
                 {data.positions.map(p => (
                   <tr key={p.symbol}>
-                    <td style={{ fontFamily: "var(--font-mono)", fontWeight: 600, color: "var(--text)", letterSpacing: 1 }}>{p.symbol}</td>
+                    <td className="symbol-cell">{p.symbol}</td>
                     <td className="mono">{p.shares}</td>
                     <td className="mono">${Number(p.average_price).toFixed(2)}</td>
                     <td className="mono">${Number(p.currentPrice).toFixed(2)}</td>
                     <td className="mono">${fmt(p.marketValue)}</td>
                     <td className={`mono ${p.unrealizedPnl >= 0 ? "up" : "down"}`}>
                       {p.unrealizedPnl >= 0 ? "+" : ""}${fmt(p.unrealizedPnl)}&nbsp;
-                      <span style={{ fontSize: 10, opacity: 0.7 }}>({p.unrealizedPnlPct.toFixed(2)}%)</span>
+                      <span className="pnl-pct">({p.unrealizedPnlPct.toFixed(2)}%)</span>
                     </td>
                   </tr>
                 ))}

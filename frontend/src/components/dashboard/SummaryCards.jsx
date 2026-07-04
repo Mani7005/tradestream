@@ -1,4 +1,4 @@
-import "./dashboard.css";
+import { Wallet, PieChart, TrendingUp, Activity } from "lucide-react";
 
 const fmt = (n) =>
   Number(n).toLocaleString("en-US", {
@@ -7,44 +7,51 @@ const fmt = (n) =>
   });
 
 export default function SummaryCards({ portfolio }) {
-  const cards = [
-    {
-      
-      title: "Cash Balance",
-      value: portfolio.user.balance,
-      subtitle: "Available Buying Power",
-    },
-    {
-     
-      title: "Holdings Value",
-      value: portfolio.totalMarketValue,
-      subtitle: "Current Market Value",
-    },
-    {
-      
-      title: "Net Worth",
-      value: portfolio.netWorth,
-      subtitle: "Assets + Cash",
-    },
-  ];
+  const totalPnl = (portfolio.positions || []).reduce(
+    (sum, p) => sum + (Number(p.unrealizedPnl) || 0),
+    0
+  );
+  const pnlPositive = totalPnl >= 0;
 
   return (
-    <section className="summary-grid">
-      {cards.map((card) => (
-        <div key={card.title} className="summary-card">
-          <div className="summary-icon">{card.icon}</div>
-
-          <div className="summary-title">{card.title}</div>
-
-          <div className="summary-value">
-            ${fmt(card.value)}
-          </div>
-
-          <div className="summary-subtitle">
-            {card.subtitle}
-          </div>
+    <div className="summary-grid">
+      <div className="summary-card">
+        <div className="summary-icon">
+          <Wallet size={18} />
         </div>
-      ))}
-    </section>
+        <div className="summary-title">Cash Balance</div>
+        <div className="summary-value">${fmt(portfolio.user.balance)}</div>
+        <div className="summary-sub">Available to trade</div>
+      </div>
+
+      <div className="summary-card">
+        <div className="summary-icon">
+          <PieChart size={18} />
+        </div>
+        <div className="summary-title">Holdings Value</div>
+        <div className="summary-value gold">${fmt(portfolio.totalMarketValue)}</div>
+        <div className="summary-sub">{portfolio.positions.length} holdings</div>
+      </div>
+
+      <div className="summary-card">
+        <div className="summary-icon">
+          <TrendingUp size={18} />
+        </div>
+        <div className="summary-title">Net Worth</div>
+        <div className="summary-value">${fmt(portfolio.netWorth)}</div>
+        <div className="summary-sub">Total account value</div>
+      </div>
+
+      <div className="summary-card">
+        <div className="summary-icon">
+          <Activity size={18} />
+        </div>
+        <div className="summary-title">Unrealized P&amp;L</div>
+        <div className={`summary-value ${pnlPositive ? "green" : "red"}`}>
+          {pnlPositive ? "+" : "-"}${fmt(Math.abs(totalPnl))}
+        </div>
+        <div className="summary-sub">Across open positions</div>
+      </div>
+    </div>
   );
 }

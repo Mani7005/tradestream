@@ -48,11 +48,11 @@ export default function OrderBookPage() {
 
       <div className="grid g2">
         <div className="card">
-          <div style={{ display: "flex", gap: 32 }}>
+          <div className="depth-columns">
             <div className="depth-col">
               <div className="depth-side-label depth-label-buy">Bids</div>
               {book.bids.length === 0
-                ? <div className="empty" style={{ padding: "24px 0" }}>No bids</div>
+                ? <div className="empty empty-compact">No bids</div>
                 : book.bids.map((b, i) => (
                   <div className="depth-row" key={i}>
                     <div className="depth-bar buy" style={{ width: `${(b.quantity / maxQty) * 100}%` }} />
@@ -65,7 +65,7 @@ export default function OrderBookPage() {
             <div className="depth-col">
               <div className="depth-side-label depth-label-sell">Asks</div>
               {book.asks.length === 0
-                ? <div className="empty" style={{ padding: "24px 0" }}>No asks</div>
+                ? <div className="empty empty-compact">No asks</div>
                 : book.asks.map((a, i) => (
                   <div className="depth-row" key={i}>
                     <div className="depth-bar sell" style={{ width: `${(a.quantity / maxQty) * 100}%` }} />
@@ -79,7 +79,7 @@ export default function OrderBookPage() {
         </div>
 
         <div className="card">
-          <div className="card-label" style={{ marginBottom: 16 }}>Live Executions</div>
+          <div className="card-label mb">Live Executions</div>
           {trades.length === 0
             ? <div className="empty">Waiting for trades...</div>
             : (

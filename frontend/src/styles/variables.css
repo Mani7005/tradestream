@@ -1,0 +1,49 @@
+/* ==========================================================================
+   DESIGN TOKENS
+   Single source of truth for color, type and motion across the app.
+   ========================================================================== */
+
+:root {
+  /* ---- surfaces ---- */
+  --black:        #000000;
+  --bg:           #08090b;
+  --surface:      #0e1013;
+  --surface-2:    #14171b;
+  --surface-3:    #1c2026;
+  --border:       rgba(255, 255, 255, 0.06);
+  --border-hi:    rgba(255, 255, 255, 0.14);
+
+  /* ---- text ---- */
+  --text:         #f2f1ee;
+  --text-2:       #949aa1;
+  --text-3:       #5b6067;
+
+  /* ---- brand: gold ---- */
+  --gold:         #d4af37;
+  --gold-bright:  #e8c766;
+  --gold-dim:     rgba(212, 175, 55, 0.10);
+  --gold-line:    rgba(212, 175, 55, 0.35);
+
+  /* ---- semantic ---- */
+  --green:        #17c974;
+  --green-dim:    rgba(23, 201, 116, 0.10);
+  --red:          #ff4d5e;
+  --red-dim:      rgba(255, 77, 94, 0.10);
+  --blue:         #4f8ff7;
+
+  /* ---- type ---- */
+  --font-display: 'Unbounded', sans-serif;   /* wordmark + splash only   */
+  --font-ui:      'Sora', sans-serif;        /* everything else         */
+  --font-mono:    'Overpass Mono', monospace;/* numbers, tickers, prices */
+
+  /* ---- motion ---- */
+  --ease:         cubic-bezier(0.16, 1, 0.3, 1);
+  --pop-ease:     cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* ---- layout ---- */
+  --nav-h:        72px;
+  --radius-sm:    8px;
+  --radius-md:    14px;
+  --radius-lg:    18px;
+  --container:    1280px;
+}
