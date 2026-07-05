@@ -5,8 +5,8 @@ import { useAuth } from "../lib/authContext.jsx";
 export default function Login() {
   const [mode, setMode] = useState("login");
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("demo@tradestream.io");
-  const [password, setPassword] = useState("password123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
   const { login, signup, error, loading } = useAuth();
   const navigate = useNavigate();
@@ -22,62 +22,86 @@ export default function Login() {
 
   return (
     <div className="login-page">
-      <div className="login-left">
-        <div className="background-chart chart1"></div>
-        <div className="background-chart chart2"></div>
-        <div className="background-chart chart3"></div>
-
-        <div className="ticker-card card1"><span>AAPL</span><strong>$212.41</strong></div>
-        <div className="ticker-card card2"><span>NVDA</span><strong>$174.80</strong></div>
-        <div className="ticker-card card3"><span>TSLA</span><strong>$315.20</strong></div>
-        <div className="ticker-card card4"><span>MSFT</span><strong>$502.66</strong></div>
-
-        <div className="login-brand-minimal">
-          <div className="brand-icon">TS</div>
-          <h1>TradeStreamX</h1>
-          
+      <div className="login-wrap">
+        <div className="login-logo">
+          <div className="login-logo-mark">TS</div>
+          <span className="login-logo-name">Trade<em>StreamX</em></span>
         </div>
-      </div>
 
-      <div className="login-right">
         <div className="login-card">
-          <div className="card-header">
-            
-            <h2>{mode === "login" ? "Welcome Back" : "Create Account"}</h2>
+          <div className="login-card-title">
+            {mode === "login" ? "Sign in to your account" : "Create an account"}
+          </div>
+          <div className="login-card-sub">
+            {mode === "login"
+              ? "Enter your credentials to access the trading terminal."
+              : "Start with $100,000 in simulated capital."}
           </div>
 
           <form onSubmit={handleSubmit}>
             {mode === "signup" && (
               <div className="field">
                 <label>Full Name</label>
-                <input value={name} onChange={(e)=>setName(e.target.value)} placeholder="John Doe" required />
+                <input
+                  value={name}
+                  onChange={e => setName(e.target.value)}
+                  placeholder="Jane Doe"
+                  autoComplete="name"
+                  required
+                />
               </div>
             )}
 
             <div className="field">
               <label>Email</label>
-              <input type="email" value={email} onChange={(e)=>setEmail(e.target.value)} placeholder="you@example.com" required />
+              <input
+                type="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                autoComplete="email"
+                required
+              />
             </div>
 
             <div className="field">
               <label>Password</label>
-              <input type="password" value={password} onChange={(e)=>setPassword(e.target.value)} placeholder="••••••••" required />
+              <input
+                type="password"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                placeholder="••••••••"
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                required
+              />
             </div>
 
             <button className="login-btn" type="submit" disabled={loading}>
-              {loading ? "Signing In..." : (mode==="login" ? "Sign In" : "Create Account")}
+              {loading
+                ? (mode === "login" ? "Signing in..." : "Creating account...")
+                : (mode === "login" ? "Sign In" : "Create Account")}
             </button>
 
-            {error && <div className="error-msg">{error}</div>}
+            {error && <div className="login-error">{error}</div>}
           </form>
+        </div>
 
-          <div className="switch-mode">
-            {mode==="login" ? (
-              <>New here?<button type="button" onClick={()=>setMode("signup")}>Create account</button></>
-            ) : (
-              <>Already have an account?<button type="button" onClick={()=>setMode("login")}>Sign in</button></>
-            )}
-          </div>
+        <div className="login-switch">
+          {mode === "login" ? (
+            <>
+              Don't have an account?
+              <button type="button" onClick={() => setMode("signup")}>Create one</button>
+            </>
+          ) : (
+            <>
+              Already have an account?
+              <button type="button" onClick={() => setMode("login")}>Sign in</button>
+            </>
+          )}
+        </div>
+
+        <div className="login-footer">
+          Demo credentials: <strong>demo@tradestream.io</strong> · <strong>password123</strong>
         </div>
       </div>
     </div>

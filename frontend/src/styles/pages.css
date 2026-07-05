@@ -1,0 +1,150 @@
+/* ==========================================================================
+   PAGE-SPECIFIC STYLES
+   Trade · OrderBook · Portfolio · TradeHistory
+   ========================================================================== */
+
+/* ---- Trade layout ---- */
+.trade-layout {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+@media (max-width: 860px) { .trade-layout { grid-template-columns: 1fr; } }
+
+.trade-form-col { display: flex; flex-direction: column; }
+
+.order-preview {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.op-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.op-row span:last-child { color: var(--text-2); font-family: var(--font-mono); }
+
+.open-order-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  gap: 8px;
+}
+.open-order-row:last-child { border-bottom: none; }
+.oor-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---- Order Book layout ---- */
+.ob-layout {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 12px;
+  align-items: start;
+}
+@media (max-width: 860px) { .ob-layout { grid-template-columns: 1fr; } }
+
+.ob-book {}
+.ob-book-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.ob-book-title {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.ob-spread-badge {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  padding: 3px 8px;
+}
+
+/* ---- Portfolio layout ---- */
+.portfolio-layout {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+@media (max-width: 860px) { .portfolio-layout { grid-template-columns: 1fr; } }
+
+.pf-alloc-card {}
+.alloc-row { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.alloc-row:last-child { border-bottom: none; }
+.alloc-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.alloc-bar-track {
+  height: 3px;
+  background: var(--surface-3);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 5px;
+}
+.alloc-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s var(--ease);
+}
+.alloc-bar-fill.fill-green { background: var(--green); }
+.alloc-bar-fill.fill-red   { background: var(--red); }
+.alloc-bottom {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* ---- Trade History toolbar ---- */
+.th-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.th-filters { display: flex; gap: 4px; }
+.th-right   { display: flex; align-items: center; gap: 8px; }
+
+.th-search {
+  width: 180px;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.th-search:focus { border-color: var(--gold); outline: none; box-shadow: 0 0 0 2px var(--gold-dim); }
+.th-search::placeholder { color: var(--text-4); }
+
+.th-summary {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 8px;
+  padding: 0 2px;
+}

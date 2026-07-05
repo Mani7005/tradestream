@@ -1,7 +1,6 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "./lib/authContext.jsx";
-import Intro from "./components/Intro.jsx";
 import Login from "./pages/Login.jsx";
 import Home, { SECTIONS } from "./pages/Home.jsx";
 
@@ -13,20 +12,19 @@ function Protected({ children }) {
 
 function Shell({ children }) {
   const { user, logout } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [scrolled, setScrolled] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const navigate  = useNavigate();
+  const location  = useLocation();
+  const [scrolled, setScrolled]     = useState(false);
+  const [menuOpen, setMenuOpen]     = useState(false);
   const [activeSection, setActiveSection] = useState(SECTIONS[0].id);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    const onScroll = () => setScrolled(window.scrollY > 4);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Land on the right section for legacy links like /trade -> /#trade.
   useEffect(() => {
     const id = location.hash?.replace("#", "");
     if (!id) return;
@@ -36,28 +34,19 @@ function Shell({ children }) {
     return () => clearTimeout(t);
   }, [location.hash]);
 
-  // Scroll-spy: highlight whichever section currently owns the middle
-  // band of the viewport as the person scrolls through the experience.
   useEffect(() => {
-    const elements = SECTIONS.map((s) => document.getElementById(s.id)).filter(Boolean);
+    const elements = SECTIONS.map(s => document.getElementById(s.id)).filter(Boolean);
     if (!elements.length) return;
-
     const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) setActiveSection(entry.target.id);
-        });
-      },
+      entries => entries.forEach(e => { if (e.isIntersecting) setActiveSection(e.target.id); }),
       { rootMargin: "-40% 0px -55% 0px", threshold: 0 }
     );
-
-    elements.forEach((el) => observer.observe(el));
+    elements.forEach(el => observer.observe(el));
     return () => observer.disconnect();
   }, [children]);
 
-  const scrollToSection = useCallback((id) => {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  const scrollTo = useCallback(id => {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
     setMenuOpen(false);
   }, []);
 
@@ -67,20 +56,18 @@ function Shell({ children }) {
     <div className="shell">
       <header className={`navbar${scrolled ? " scrolled" : ""}`}>
         <div className="navbar-left">
-          <div
-            className="navbar-logo"
-            onClick={() => scrollToSection(SECTIONS[0].id)}
-          >
-            Trade<em>Stream</em>
-            <span className="navbar-logo-dot" />
+          <div className="navbar-logo" onClick={() => scrollTo(SECTIONS[0].id)}>
+            <div className="navbar-logo-mark">TS</div>
+            <span className="navbar-logo-text">Trade<em>Stream</em></span>
           </div>
+
           <nav className="navbar-nav">
-            {SECTIONS.map((s) => (
+            {SECTIONS.map(s => (
               <button
                 key={s.id}
                 type="button"
                 className={`nav-item${activeSection === s.id ? " active" : ""}`}
-                onClick={() => scrollToSection(s.id)}
+                onClick={() => scrollTo(s.id)}
               >
                 {s.label}
               </button>
@@ -90,13 +77,15 @@ function Shell({ children }) {
 
         <div className="navbar-right">
           <div className="navbar-user">
-            <span className="navbar-user-avatar">{initial}</span>
+            <div className="navbar-user-avatar">{initial}</div>
             <span className="navbar-user-email">{user?.email}</span>
           </div>
-          <button className="btn-logout" onClick={() => { logout(); navigate("/login"); }}>Sign out</button>
+          <button className="btn-logout" onClick={() => { logout(); navigate("/login"); }}>
+            Sign out
+          </button>
           <button
             className={`navbar-burger${menuOpen ? " open" : ""}`}
-            onClick={() => setMenuOpen((v) => !v)}
+            onClick={() => setMenuOpen(v => !v)}
             aria-label="Toggle menu"
           >
             <span /><span /><span />
@@ -106,12 +95,12 @@ function Shell({ children }) {
 
       {menuOpen && (
         <nav className="navbar-mobile-menu">
-          {SECTIONS.map((s) => (
+          {SECTIONS.map(s => (
             <button
               key={s.id}
               type="button"
               className={`nav-item${activeSection === s.id ? " active" : ""}`}
-              onClick={() => scrollToSection(s.id)}
+              onClick={() => scrollTo(s.id)}
             >
               {s.label}
             </button>
@@ -125,32 +114,24 @@ function Shell({ children }) {
 }
 
 export default function App() {
-  const [introDone, setIntroDone] = useState(false);
-  const handleIntroComplete = useCallback(() => setIntroDone(true), []);
-
   return (
-    <>
-      {!introDone && <Intro onComplete={handleIntroComplete} />}
-      <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route
-          path="/"
-          element={
-            <Protected>
-              <Shell>
-                <Home />
-              </Shell>
-            </Protected>
-          }
-        />
-        {/* Legacy routes now map to anchors within the single scrolling
-            experience, so old bookmarks / links keep working. */}
-        <Route path="/trade" element={<Navigate to="/#trade" replace />} />
-        <Route path="/orderbook" element={<Navigate to="/#orderbook" replace />} />
-        <Route path="/portfolio" element={<Navigate to="/#portfolio" replace />} />
-        <Route path="/history" element={<Navigate to="/#history" replace />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </>
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route
+        path="/"
+        element={
+          <Protected>
+            <Shell>
+              <Home />
+            </Shell>
+          </Protected>
+        }
+      />
+      <Route path="/trade"      element={<Navigate to="/#trade"      replace />} />
+      <Route path="/orderbook"  element={<Navigate to="/#orderbook"  replace />} />
+      <Route path="/portfolio"  element={<Navigate to="/#portfolio"  replace />} />
+      <Route path="/history"    element={<Navigate to="/#history"    replace />} />
+      <Route path="*"           element={<Navigate to="/"            replace />} />
+    </Routes>
   );
 }

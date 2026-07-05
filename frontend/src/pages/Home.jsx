@@ -1,29 +1,34 @@
 import React from "react";
+import Hero from "../components/Hero.jsx";
 import Dashboard from "./Dashboard.jsx";
 import Trade from "./Trade.jsx";
 import OrderBookPage from "./OrderBookPage.jsx";
 import Portfolio from "./Portfolio.jsx";
 import TradeHistory from "./TradeHistory.jsx";
 
-/*
- * Single continuous scrolling experience.
- * Every section keeps its own data fetching / websocket subscriptions
- * exactly as before — only the layout changed from separate routes to
- * stacked, scroll-snapped sections with a fixed, scroll-spying navbar.
- */
 export const SECTIONS = [
-  { id: "dashboard", label: "Dashboard" },
-  { id: "trade", label: "Trade" },
+  { id: "hero",      label: "Overview"   },
+  { id: "dashboard", label: "Dashboard"  },
+  { id: "trade",     label: "Trade"      },
   { id: "orderbook", label: "Order Book" },
-  { id: "portfolio", label: "Portfolio" },
-  { id: "history", label: "History" },
+  { id: "portfolio", label: "Portfolio"  },
+  { id: "history",   label: "History"    },
 ];
 
 export default function Home() {
+  const navigate = useNavigate();
+
   return (
     <>
+      <section id="hero" className="scroll-section">
+        <Hero onSignIn={() => {
+          document.getElementById("dashboard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }} />
+      </section>
+
       <section id="dashboard" className="scroll-section">
         <div className="scroll-section-inner">
+          <div className="section-eyebrow">Dashboard</div>
           <Dashboard />
         </div>
       </section>
@@ -38,6 +43,7 @@ export default function Home() {
       <section id="orderbook" className="scroll-section">
         <div className="scroll-section-inner">
           <div className="section-eyebrow">Market Depth</div>
+          <div className="page-heading">Order Book</div>
           <OrderBookPage />
         </div>
       </section>
@@ -45,6 +51,7 @@ export default function Home() {
       <section id="portfolio" className="scroll-section">
         <div className="scroll-section-inner">
           <div className="section-eyebrow">Account</div>
+          <div className="page-heading">Portfolio</div>
           <Portfolio />
         </div>
       </section>
@@ -52,6 +59,7 @@ export default function Home() {
       <section id="history" className="scroll-section">
         <div className="scroll-section-inner">
           <div className="section-eyebrow">Transactions</div>
+          <div className="page-heading">Trade History</div>
           <TradeHistory />
         </div>
       </section>

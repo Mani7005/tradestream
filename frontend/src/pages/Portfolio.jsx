@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../lib/api.js";
 import { getSocket } from "../lib/socket.js";
+import "../components/dashboard/dashboard.css";
 
-const fmt = n => Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = n =>
+  Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function Portfolio() {
   const [data, setData] = useState(null);
@@ -18,44 +20,92 @@ export default function Portfolio() {
     if (!socket) return;
     socket.on("portfolio:update", load);
     socket.on("market:price", load);
-    return () => { socket.off("portfolio:update", load); socket.off("market:price", load); };
+    return () => {
+      socket.off("portfolio:update", load);
+      socket.off("market:price", load);
+    };
   }, []);
 
-  if (!data) return <div className="loading-state">Loading portfolio&hellip;</div>;
+  if (!data) return <div className="loading-state">Loading portfolio…</div>;
 
   const totalPnl = data.positions.reduce((s, p) => s + p.unrealizedPnl, 0);
+  const totalMv  = data.totalMarketValue;
+  const netWorth = data.netWorth;
 
   return (
     <div>
-      <div className="page-heading">Portfolio</div>
-
-      <div className="grid g3 mb2">
-        <div className="card">
-          <div className="card-label">Cash</div>
-          <div className="card-value">${fmt(data.user.balance)}</div>
+      {/* stats row */}
+      <div className="stat-row" style={{ marginBottom: 16 }}>
+        <div className="stat-cell">
+          <span className="stat-label">Cash Balance</span>
+          <span className="stat-value">${fmt(data.user.balance)}</span>
+          <span className="stat-sub">Available to trade</span>
         </div>
-        <div className="card">
-          <div className="card-label">Holdings</div>
-          <div className="card-value gold">${fmt(data.totalMarketValue)}</div>
+        <div className="stat-cell">
+          <span className="stat-label">Holdings Value</span>
+          <span className="stat-value gold">${fmt(totalMv)}</span>
+          <span className="stat-sub">{data.positions.length} positions</span>
         </div>
-        <div className="card">
-          <div className="card-label">Unrealized P&L</div>
-          <div className={`card-value ${totalPnl >= 0 ? "green" : "red"}`}>
-            {totalPnl >= 0 ? "+" : ""}${fmt(Math.abs(totalPnl))}
-          </div>
+        <div className="stat-cell">
+          <span className="stat-label">Net Worth</span>
+          <span className="stat-value">${fmt(netWorth)}</span>
+          <span className="stat-sub">Total account value</span>
+        </div>
+        <div className="stat-cell">
+          <span className="stat-label">Unrealized P&amp;L</span>
+          <span className={`stat-value ${totalPnl >= 0 ? "green" : "red"}`}>
+            {totalPnl >= 0 ? "+" : "-"}${fmt(Math.abs(totalPnl))}
+          </span>
+          <span className="stat-sub">Open positions</span>
         </div>
       </div>
 
-      <div className="card">
-        <div className="card-label mb">Positions</div>
-        {data.positions.length === 0
-          ? <div className="empty">No open positions — place a trade to start.</div>
-          : (
-            <table>
+      {/* allocation + positions */}
+      <div className="portfolio-layout">
+        {data.positions.length > 0 && (
+          <div className="card pf-alloc-card">
+            <div className="card-label mb">Allocation</div>
+            {data.positions.map(p => {
+              const pct = totalMv > 0 ? (p.marketValue / totalMv) * 100 : 0;
+              const pos = p.unrealizedPnl >= 0;
+              return (
+                <div className="alloc-row" key={p.symbol}>
+                  <div className="alloc-top">
+                    <span className="symbol-cell">{p.symbol}</span>
+                    <span className="mono">{pct.toFixed(1)}%</span>
+                  </div>
+                  <div className="alloc-bar-track">
+                    <div
+                      className={`alloc-bar-fill ${pos ? "fill-green" : "fill-red"}`}
+                      style={{ width: `${Math.min(100, pct)}%` }}
+                    />
+                  </div>
+                  <div className="alloc-bottom">
+                    <span className="mono-sm">${fmt(p.marketValue)}</span>
+                    <span className={`mono-sm ${pos ? "up" : "down"}`}>
+                      {pos ? "+" : ""}{fmt(p.unrealizedPnl)}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="card">
+          <div className="card-label mb">Positions</div>
+          {data.positions.length === 0 ? (
+            <div className="empty">No open positions — place a trade to start.</div>
+          ) : (
+            <table className="ts-table">
               <thead>
                 <tr>
-                  <th>Symbol</th><th>Shares</th><th>Avg Cost</th>
-                  <th>Market Price</th><th>Value</th><th>Unrealized P&L</th>
+                  <th>Symbol</th>
+                  <th>Shares</th>
+                  <th>Avg Cost</th>
+                  <th>Market Price</th>
+                  <th>Value</th>
+                  <th>Unrealized P&amp;L</th>
                 </tr>
               </thead>
               <tbody>
@@ -66,16 +116,18 @@ export default function Portfolio() {
                     <td className="mono">${Number(p.average_price).toFixed(2)}</td>
                     <td className="mono">${Number(p.currentPrice).toFixed(2)}</td>
                     <td className="mono">${fmt(p.marketValue)}</td>
-                    <td className={`mono ${p.unrealizedPnl >= 0 ? "up" : "down"}`}>
-                      {p.unrealizedPnl >= 0 ? "+" : ""}${fmt(p.unrealizedPnl)}&nbsp;
-                      <span className="pnl-pct">({p.unrealizedPnlPct.toFixed(2)}%)</span>
+                    <td>
+                      <span className={`mono ${p.unrealizedPnl >= 0 ? "up" : "down"}`}>
+                        {p.unrealizedPnl >= 0 ? "+" : ""}${fmt(p.unrealizedPnl)}
+                      </span>
+                      <span className="pnl-pct muted"> ({p.unrealizedPnlPct.toFixed(2)}%)</span>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          )
-        }
+          )}
+        </div>
       </div>
     </div>
   );

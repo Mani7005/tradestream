@@ -1,26 +1,16 @@
 import LiveChart from "./LiveChart";
 import Sparkline from "./Sparkline";
 
-const fmt = (n) =>
-  Number(n).toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+const fmt = n =>
+  Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export default function MarketSection({
-  symbols,
-  history,
-  selectedSymbol,
-  setSelectedSymbol,
-  flashes,
-}) {
+export default function MarketSection({ symbols, history, selectedSymbol, setSelectedSymbol, flashes }) {
   return (
     <div className="market-layout">
       <div className="chart-card">
         <LiveChart symbol={selectedSymbol} history={history[selectedSymbol] || []} />
-
-        <div className="chart-symbol-pills">
-          {symbols.map((s) => (
+        <div className="chart-pills">
+          {symbols.map(s => (
             <button
               key={s.symbol}
               type="button"
@@ -34,14 +24,10 @@ export default function MarketSection({
       </div>
 
       <div className="watchlist-card">
-        <div className="section-header">
-          <h3>Watchlist</h3>
-        </div>
-
-        {symbols.map((stock) => {
-          const flash = flashes[stock.symbol];
-          const points = (history[stock.symbol] || []).map((h) => h.price);
-
+        <div className="watchlist-header">Watchlist</div>
+        {symbols.map(stock => {
+          const flash  = flashes[stock.symbol];
+          const points = (history[stock.symbol] || []).map(h => h.price);
           return (
             <div
               key={stock.symbol}
@@ -49,21 +35,19 @@ export default function MarketSection({
               onClick={() => setSelectedSymbol(stock.symbol)}
             >
               <div className="watch-identity">
-                <strong>{stock.symbol}</strong>
-                <small>NASDAQ</small>
+                <span className="watch-sym">{stock.symbol}</span>
+                <span className="watch-exch">NASDAQ</span>
               </div>
 
               <Sparkline data={points} />
 
-              <div className="watch-price">
-                <span
-                  className={`watch-price-value ${
-                    flash === "up" ? "flash-up green" : flash === "down" ? "flash-down red" : ""
-                  }`}
-                >
-                  ${fmt(stock.price)}
-                </span>
-              </div>
+              <span
+                className={`watch-price-val ${
+                  flash === "up" ? "flash-up" : flash === "down" ? "flash-down" : ""
+                }`}
+              >
+                ${fmt(stock.price)}
+              </span>
             </div>
           );
         })}

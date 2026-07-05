@@ -1,7 +1,5 @@
 /* ==========================================================================
    TRADESTREAMX — GLOBAL STYLE ENTRY
-   This file only wires up the modular stylesheets below. Page/section
-   specific styles (e.g. the dashboard) live alongside their components.
    ========================================================================== */
 
 @import "./styles/variables.css";
@@ -9,4 +7,4 @@
 @import "./styles/layout.css";
 @import "./styles/components.css";
 @import "./styles/login.css";
-@import "./styles/intro.css";
+@import "./styles/pages.css";
