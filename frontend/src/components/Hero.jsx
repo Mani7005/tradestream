@@ -1,17 +1,14 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import "./Hero.css";
+import { api } from "../lib/api";
+import { getSocket } from "../lib/socket";
 
-const TICKERS = [
-  { s: "AAPL", p: "227.82", d: "+1.42%" },
-  { s: "NVDA", p: "134.65", d: "+2.18%" },
-  { s: "TSLA", p: "248.50", d: "-0.87%" },
-  { s: "MSFT", p: "441.13", d: "+0.63%" },
-  { s: "GOOGL", p: "196.74", d: "+0.94%" },
-  { s: "AAPL", p: "227.82", d: "+1.42%" },
-  { s: "NVDA", p: "134.65", d: "+2.18%" },
-  { s: "TSLA", p: "248.50", d: "-0.87%" },
-  { s: "MSFT", p: "441.13", d: "+0.63%" },
-  { s: "GOOGL", p: "196.74", d: "+0.94%" },
+const INITIAL = [
+  { s: "AAPL", p: 0, prev: 0, d: 0 },
+  { s: "MSFT", p: 0, prev: 0, d: 0 },
+  { s: "NVDA", p: 0, prev: 0, d: 0 },
+  { s: "TSLA", p: 0, prev: 0, d: 0 },
+  { s: "GOOGL", p: 0, prev: 0, d: 0 },
 ];
 
 function CandleChart() {
@@ -32,6 +29,7 @@ function CandleChart() {
     { o: 80, h: 94, l: 76, c: 92, up: true },
     { o: 92, h: 96, l: 78, c: 82, up: false },
   ];
+
   const W = 280, H = 100, pad = 8, cw = 12, gap = 6;
   const scale = v => H - pad - (v / 100) * (H - pad * 2);
 
@@ -44,10 +42,27 @@ function CandleChart() {
         const wy = scale(c.h);
         const wbot = scale(c.l);
         const color = c.up ? "var(--green)" : "var(--red)";
+
         return (
           <g key={i}>
-            <line x1={x + cw / 2} y1={wy} x2={x + cw / 2} y2={wbot} stroke={color} strokeWidth="1" opacity="0.5" />
-            <rect x={x} y={cy} width={cw} height={ch} fill={color} opacity="0.35" rx="1" />
+            <line
+              x1={x + cw / 2}
+              y1={wy}
+              x2={x + cw / 2}
+              y2={wbot}
+              stroke={color}
+              strokeWidth="1"
+              opacity="0.5"
+            />
+            <rect
+              x={x}
+              y={cy}
+              width={cw}
+              height={ch}
+              fill={color}
+              opacity="0.35"
+              rx="1"
+            />
           </g>
         );
       })}
@@ -56,6 +71,53 @@ function CandleChart() {
 }
 
 export default function Hero({ onSignIn }) {
+  const [tickers, setTickers] = useState(INITIAL);
+
+  useEffect(() => {
+    async function loadPrices() {
+      try {
+        const { data } = await api.get("/market/symbols");
+
+        setTickers(
+          data.symbols.map(s => ({
+            s: s.symbol,
+            p: s.price,
+            prev: s.price,
+            d: 0,
+          }))
+        );
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    loadPrices();
+
+    const socket = getSocket();
+    if (!socket) return;
+
+    const onPrice = ({ symbol, price }) => {
+      setTickers(prev =>
+        prev.map(stock => {
+          if (stock.s !== symbol) return stock;
+
+          const change = ((price - stock.prev) / stock.prev) * 100;
+
+          return {
+            ...stock,
+            prev: stock.p,
+            p: price,
+            d: isFinite(change) ? change : 0,
+          };
+        })
+      );
+    };
+
+    socket.on("market:price", onPrice);
+
+    return () => socket.off("market:price", onPrice);
+  }, []);
+
   return (
     <div className="hero">
       <div className="hero-grid-bg" />
@@ -63,11 +125,18 @@ export default function Hero({ onSignIn }) {
 
       <div className="hero-ticker-wrap">
         <div className="hero-ticker-track">
-          {TICKERS.map((t, i) => (
+          {[...tickers, ...tickers].map((t, i) => (
             <div className="hero-ticker-item" key={i}>
               <span className="ht-sym">{t.s}</span>
-              <span className="ht-price">{t.p}</span>
-              <span className={`ht-delta ${t.d.startsWith("+") ? "up" : "down"}`}>{t.d}</span>
+
+              <span className="ht-price">
+                ${t.p.toFixed(2)}
+              </span>
+
+              <span className={`ht-delta ${t.d >= 0 ? "up" : "down"}`}>
+                {t.d >= 0 ? "+" : ""}
+                {t.d.toFixed(2)}%
+              </span>
             </div>
           ))}
         </div>
@@ -83,13 +152,16 @@ export default function Hero({ onSignIn }) {
         <h1 className="hero-title">
           TradeStream<em>X</em>
         </h1>
+
         <p className="hero-sub">
           Distributed Stock Exchange Simulator
         </p>
-        
 
         <div className="hero-actions">
-          <button className="btn btn-primary hero-cta" onClick={onSignIn}>
+          <button
+            className="btn btn-primary hero-cta"
+            onClick={onSignIn}
+          >
             Open Trading Terminal
           </button>
         </div>
@@ -97,33 +169,13 @@ export default function Hero({ onSignIn }) {
 
       <div className="hero-visual">
         <div className="hero-chart-panel">
-          <div className="hcp-header">
-            <span className="hcp-sym">NVDA</span>
-            <span className="hcp-price">134.65</span>
-            <span className="up hcp-change">+2.18%</span>
-          </div>
           <CandleChart />
-          <div className="hcp-axis">
-            <span>09:30</span><span>10:30</span><span>11:30</span><span>12:30</span>
-          </div>
-        </div>
 
-        <div className="hero-book-panel">
-          <div className="hbp-label">Order Book · NVDA</div>
-          <div className="hbp-rows">
-            {[["134.82", "210"], ["134.78", "580"], ["134.75", "1,240"], ["134.71", "320"]].map(([p, q], i) => (
-              <div className="hbp-row hbp-ask" key={i}>
-                <span>{p}</span><span>{q}</span>
-                <div className="hbp-bar ask" style={{ width: `${[28, 60, 100, 38][i]}%` }} />
-              </div>
-            ))}
-            <div className="hbp-spread">Spread 0.04</div>
-            {[["134.67", "890"], ["134.64", "440"], ["134.60", "1,120"], ["134.55", "260"]].map(([p, q], i) => (
-              <div className="hbp-row hbp-bid" key={i}>
-                <span>{p}</span><span>{q}</span>
-                <div className="hbp-bar bid" style={{ width: `${[76, 45, 98, 28][i]}%` }} />
-              </div>
-            ))}
+          <div className="hcp-axis">
+            <span>09:30</span>
+            <span>10:30</span>
+            <span>11:30</span>
+            <span>12:30</span>
           </div>
         </div>
       </div>

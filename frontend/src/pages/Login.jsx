@@ -100,9 +100,7 @@ export default function Login() {
           )}
         </div>
 
-        <div className="login-footer">
-          Demo credentials: <strong>demo@tradestream.io</strong> · <strong>password123</strong>
-        </div>
+       
       </div>
     </div>
   );
