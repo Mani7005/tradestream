@@ -491,8 +491,7 @@ function useParallax() {
       mx.set((e.clientX / window.innerWidth  - 0.5) * 2);
       my.set((e.clientY / window.innerHeight - 0.5) * 2);
     };
-    window.addEventListener("mousemove", onMove, { passive: true });
-    return () => window.removeEventListener("mousemove", onMove);
+   
   }, []);
 
   return { sx, sy };
@@ -641,9 +640,7 @@ export default function SplashPage() {
             Distributed Stock Exchange Simulator
           </motion.p>
 
-          <motion.p className="sp2-tech" variants={item}>
-            Real-Time Market Data&thinsp;·&thinsp;Kafka&thinsp;·&thinsp;Redis&thinsp;·&thinsp;PostgreSQL&thinsp;·&thinsp;WebSockets
-          </motion.p>
+          
 
           <motion.div className="sp2-actions" variants={item}>
             <motion.button
@@ -673,9 +670,7 @@ export default function SplashPage() {
 
           <motion.div className="sp2-kpis" variants={item}>
             {[
-              { v: "Price-Time", l: "Priority Matching" },
-              { v: "Sub-MS",     l: "Order Latency"     },
-              { v: "$100K",      l: "Starting Capital"  },
+              
             ].map((k, i) => (
               <React.Fragment key={k.v}>
                 {i > 0 && <div className="sp2-kpi-sep" />}
@@ -688,61 +683,7 @@ export default function SplashPage() {
           </motion.div>
         </motion.div>
 
-        {/* ── RIGHT: Financial visualization ── */}
-        <motion.div
-          ref={demoRef}
-          className="sp2-visual"
-          style={{ x: visX, y: visY }}
-          initial={{ opacity: 0, x: 40 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.9, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
-        >
-          {/* glow rings behind everything */}
-          <div className="sp2-rings-wrap" aria-hidden>
-            <GlowRings />
-          </div>
-
-          {/* order flow particles */}
-          <FlowParticles />
-
-          {/* candlestick + line chart */}
-          <motion.div
-            className="sp2-glass sp2-chart-card"
-            animate={{ y: [0, -8, 0] }}
-            transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
-          >
-            <div className="sp2-chart-hdr">
-              <div className="sp2-chart-meta">
-                <span className="sp2-chart-sym">NVDA</span>
-                <span className="sp2-chart-price">$134.65</span>
-                <span className="sp2-chart-chg sp2-up">+2.18%</span>
-              </div>
-              <span className="sp2-live-chip">
-                <span className="sp2-dot sp2-dot-green" />LIVE
-              </span>
-            </div>
-            <FinancialChart />
-            <div className="sp2-chart-xaxis">
-              <span>09:30</span><span>10:30</span><span>11:30</span><span>12:30</span>
-            </div>
-          </motion.div>
-
-          {/* ticker grid */}
-          <div className="sp2-ticker-grid">
-            {TICKERS.map((t, i) => (
-              <TickerCard key={t.sym} {...t} delay={0.55 + i * 0.1} />
-            ))}
-          </div>
-
-          {/* order book */}
-          <motion.div
-            className="sp2-glass sp2-ob-card"
-            animate={{ y: [0, -6, 0] }}
-            transition={{ duration: 9, repeat: Infinity, ease: "easeInOut", delay: 1.5 }}
-          >
-            <OrderBookPanel />
-          </motion.div>
-        </motion.div>
+        
       </div>
 
       <ScrollCue />
