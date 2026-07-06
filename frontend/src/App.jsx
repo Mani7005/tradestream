@@ -2,14 +2,24 @@ import React, { useState, useCallback, useEffect } from "react";
 import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "./lib/authContext.jsx";
 import Login from "./pages/Login.jsx";
+import SplashPage from "./pages/SplashPage.jsx";
 import Home, { SECTIONS } from "./pages/Home.jsx";
 
-function Protected({ children }) {
+/* ── Redirect authenticated users away from splash/login ── */
+function PublicRoute({ children }) {
   const { token } = useAuth();
-  if (!token) return <Navigate to="/login" replace />;
+  if (token) return <Navigate to="/dashboard" replace />;
   return children;
 }
 
+/* ── Require auth ── */
+function Protected({ children }) {
+  const { token } = useAuth();
+  if (!token) return <Navigate to="/" replace />;
+  return children;
+}
+
+/* ── Authenticated app shell with navbar ── */
 function Shell({ children }) {
   const { user, logout } = useAuth();
   const navigate  = useNavigate();
@@ -60,7 +70,6 @@ function Shell({ children }) {
             <div className="navbar-logo-mark">TS</div>
             <span className="navbar-logo-text">Trade<em>Stream</em></span>
           </div>
-
           <nav className="navbar-nav">
             {SECTIONS.map(s => (
               <button
@@ -80,7 +89,10 @@ function Shell({ children }) {
             <div className="navbar-user-avatar">{initial}</div>
             <span className="navbar-user-email">{user?.email}</span>
           </div>
-          <button className="btn-logout" onClick={() => { logout(); navigate("/login"); }}>
+          <button
+            className="btn-logout"
+            onClick={() => { logout(); navigate("/"); }}
+          >
             Sign out
           </button>
           <button
@@ -116,9 +128,29 @@ function Shell({ children }) {
 export default function App() {
   return (
     <Routes>
-      <Route path="/login" element={<Login />} />
+      {/* Splash — shown to unauthenticated visitors */}
       <Route
         path="/"
+        element={
+          <PublicRoute>
+            <SplashPage />
+          </PublicRoute>
+        }
+      />
+
+      {/* Login — shown to unauthenticated visitors */}
+      <Route
+        path="/login"
+        element={
+          <PublicRoute>
+            <Login />
+          </PublicRoute>
+        }
+      />
+
+      {/* Dashboard — requires auth */}
+      <Route
+        path="/dashboard"
         element={
           <Protected>
             <Shell>
@@ -127,11 +159,15 @@ export default function App() {
           </Protected>
         }
       />
-      <Route path="/trade"      element={<Navigate to="/#trade"      replace />} />
-      <Route path="/orderbook"  element={<Navigate to="/#orderbook"  replace />} />
-      <Route path="/portfolio"  element={<Navigate to="/#portfolio"  replace />} />
-      <Route path="/history"    element={<Navigate to="/#history"    replace />} />
-      <Route path="*"           element={<Navigate to="/"            replace />} />
+
+      {/* Legacy hash-based section links */}
+      <Route path="/trade"     element={<Navigate to="/dashboard#trade"     replace />} />
+      <Route path="/orderbook" element={<Navigate to="/dashboard#orderbook" replace />} />
+      <Route path="/portfolio" element={<Navigate to="/dashboard#portfolio" replace />} />
+      <Route path="/history"   element={<Navigate to="/dashboard#history"   replace />} />
+
+      {/* Catch-all */}
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

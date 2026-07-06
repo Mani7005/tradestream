@@ -16,7 +16,7 @@ export default function Login() {
     try {
       if (mode === "login") await login(email, password);
       else await signup(name, email, password);
-      navigate("/");
+      navigate("/dashboard");
     } catch {}
   }
 
