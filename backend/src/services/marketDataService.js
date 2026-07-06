@@ -15,6 +15,8 @@ export const SYMBOLS = [
 let socket = null;
 
 export async function startMarketDataFeed(io) {
+  console.log("FINNHUB_API_KEY exists?", !!process.env.FINNHUB_API_KEY);
+  console.log("FINNHUB_API_KEY length:", process.env.FINNHUB_API_KEY?.length);
   const apiKey = process.env.FINNHUB_API_KEY;
 
   if (!apiKey) {

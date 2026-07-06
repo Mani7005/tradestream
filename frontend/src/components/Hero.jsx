@@ -86,9 +86,7 @@ export default function Hero({ onSignIn }) {
         <p className="hero-sub">
           Distributed Stock Exchange Simulator
         </p>
-        <p className="hero-desc">
-          Price-time priority order matching · Kafka event pipeline · Live WebSocket feeds · Portfolio analytics
-        </p>
+        
 
         <div className="hero-actions">
           <button className="btn btn-primary hero-cta" onClick={onSignIn}>
