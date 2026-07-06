@@ -16,7 +16,7 @@ export const SECTIONS = [
 ];
 
 export default function Home() {
-  const navigate = useNavigate();
+  
 
   return (
     <>
