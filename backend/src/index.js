@@ -1,13 +1,3 @@
-process.on("uncaughtException", (err) => {
-  console.error("========== UNCAUGHT EXCEPTION ==========");
-  console.error(err);
-});
-
-process.on("unhandledRejection", (err) => {
-  console.error("========== UNHANDLED REJECTION ==========");
-  console.error(err);
-});
-
 import "dotenv/config";
 import http from "http";
 import express from "express";
