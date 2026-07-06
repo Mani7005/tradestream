@@ -52,7 +52,7 @@ export default function LiveChart({ symbol, history = [] }) {
       </div>
 
       <div className="chart-canvas-wrap">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height={420}>
           <AreaChart data={history} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id={`fill-${symbol}`} x1="0" y1="0" x2="0" y2="1">
