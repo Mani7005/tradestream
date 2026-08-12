@@ -15,6 +15,16 @@ import { startMarketDataFeed } from "./services/marketDataService.js";
 import { pool } from "./db.js";
 
 const PORT = process.env.PORT || 4000;
+const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5173";
+
+// CORS configuration with domain support
+const corsOptions = {
+  origin: FRONTEND_URL,
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  maxAge: 86400, // 24 hours
+};
 
 async function waitForPostgres(retries = 20, delayMs = 1500) {
   for (let i = 0; i < retries; i++) {
@@ -48,33 +58,69 @@ async function main() {
   await waitForKafka();
 
   const app = express();
-  app.use(cors());
-  app.use(express.json());
 
-  app.get("/health", (_req, res) => res.json({ status: "ok" }));
+  // CORS with proper domain configuration
+  app.use(cors(corsOptions));
+  app.use(express.json({ limit: "10mb" }));
+  app.use(express.urlencoded({ limit: "10mb", extended: true }));
 
+  // Health check endpoint
+  app.get("/health", (_req, res) => 
+    res.json({ 
+      status: "ok",
+      timestamp: new Date().toISOString(),
+      version: "1.0.0"
+    })
+  );
+
+  // API Routes
   app.use("/auth", authRoutes);
   app.use("/orders", orderRoutes);
   app.use("/portfolio", portfolioRoutes);
   app.use("/market", marketRoutes);
 
+  // 404 handler
+  app.use((_req, res) => {
+    res.status(404).json({ error: "Not found" });
+  });
+
+  // Global error handler
   app.use((err, _req, res, _next) => {
-    console.error(err);
-    res.status(500).json({ error: "Unexpected server error" });
+    console.error("[error]", err);
+    
+    // Don't expose internal errors in production
+    const isDev = process.env.NODE_ENV === "development";
+    const message = isDev ? err.message : "Internal server error";
+    
+    res.status(err.status || 500).json({ 
+      error: message,
+      ...(isDev && { stack: err.stack })
+    });
   });
 
   const httpServer = http.createServer(app);
-  const io = createSocketServer(httpServer);
+  const io = createSocketServer(httpServer, corsOptions);
 
   await startMatchingConsumer(io);
   startMarketDataFeed(io);
 
   httpServer.listen(PORT, () => {
     console.log(`[tradestream] backend listening on port ${PORT}`);
+    console.log(`[cors] allowing requests from ${FRONTEND_URL}`);
+    console.log(`[environment] NODE_ENV=${process.env.NODE_ENV || 'development'}`);
+  });
+
+  // Graceful shutdown
+  process.on("SIGTERM", () => {
+    console.log("[shutdown] SIGTERM received, closing server...");
+    httpServer.close(() => {
+      console.log("[shutdown] server closed");
+      process.exit(0);
+    });
   });
 }
 
 main().catch((err) => {
-  console.error("Fatal startup error:", err);
+  console.error("[fatal]", err);
   process.exit(1);
 });

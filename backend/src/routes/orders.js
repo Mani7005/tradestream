@@ -36,9 +36,10 @@ router.post("/", rateLimit({ windowMs: 10_000, max: 15 }), async (req, res) => {
   }
 
   try {
+    // FIXED: Corrected SQL INSERT with proper column and placeholder count
     const insertRes = await pool.query(
       `INSERT INTO orders (user_id, symbol, side, order_type, price, stop_price, quantity, remaining_quantity, status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$7,$8)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING *`,
       [
         userId,
@@ -48,6 +49,7 @@ router.post("/", rateLimit({ windowMs: 10_000, max: 15 }), async (req, res) => {
         orderType === "MARKET" ? null : price,
         orderType === "STOP_LOSS" ? stopPrice : null,
         quantity,
+        quantity, // remaining_quantity starts equal to quantity
         orderType === "STOP_LOSS" ? "PENDING" : "OPEN",
       ]
     );
