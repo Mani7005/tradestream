@@ -1,6 +1,6 @@
 import Redis from "ioredis";
 
-export const redis = new Redis(process.env.REDIS_URL, {
+export const redis = new Redis(process.env.REDIS_URL || "redis://localhost:6379", {
   maxRetriesPerRequest: null,
   enableReadyCheck: false,
   lazyConnect: true,
@@ -37,5 +37,14 @@ export async function cacheOrderBookSnapshot(symbol, snapshot) {
 
 export async function getOrderBookSnapshot(symbol) {
   const raw = await redis.get(`orderbook:${symbol}`);
+  return raw ? JSON.parse(raw) : null;
+}
+
+export async function cacheJson(key, value, ttlSeconds) {
+  await redis.set(key, JSON.stringify(value), "EX", ttlSeconds);
+}
+
+export async function getCachedJson(key) {
+  const raw = await redis.get(key);
   return raw ? JSON.parse(raw) : null;
 }

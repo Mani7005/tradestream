@@ -24,3 +24,15 @@ export async function withTransaction(fn) {
     client.release();
   }
 }
+
+// Kept idempotent so existing Docker volumes receive the reservation columns too.
+// New installations receive them from sql/schema.sql.
+export async function ensureSchemaCompatibility() {
+  await pool.query(`
+    ALTER TABLE users ALTER COLUMN balance TYPE NUMERIC(18, 4);
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS reserved_balance NUMERIC(18, 4) NOT NULL DEFAULT 0;
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS reserved_cash NUMERIC(18, 4) NOT NULL DEFAULT 0;
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS reserved_quantity INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE portfolio_positions ADD COLUMN IF NOT EXISTS reserved_shares INTEGER NOT NULL DEFAULT 0;
+  `);
+}

@@ -53,7 +53,7 @@ function Shell({ children }) {
     );
     elements.forEach(el => observer.observe(el));
     return () => observer.disconnect();
-  }, [children]);
+  }, []);  // section IDs are static — no deps needed
 
   const scrollTo = useCallback(id => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });

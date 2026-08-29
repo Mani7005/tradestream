@@ -25,7 +25,7 @@ export default function Login() {
       <div className="login-wrap">
         <div className="login-logo">
           <div className="login-logo-mark">TS</div>
-          <span className="login-logo-name">Trade<em>StreamX</em></span>
+          <span className="login-logo-name">Trade<em>Stream</em></span>
         </div>
 
         <div className="login-card">

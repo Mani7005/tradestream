@@ -13,10 +13,33 @@ import { getLatestPrice, setLatestPrice, cacheOrderBookSnapshot } from "../redis
  *   - Partial fills are supported: the larger order's remainder stays in the book
  */
 export class MatchingEngine {
-  constructor({ onTrade, onBookUpdate, onOrderUpdate }) {
+  constructor({ onTrade, onBookUpdate, onOrderUpdate, onCancelOrder }) {
     this.onTrade = onTrade; // async (trade) => {}
     this.onBookUpdate = onBookUpdate; // async (symbol, snapshot) => {}
     this.onOrderUpdate = onOrderUpdate; // async (orderPatch) => {}
+    // Atomically changes an eligible order to CANCELLED. It returns false when the
+    // order was already filled/cancelled, in which case this command is a no-op.
+    this.onCancelOrder = onCancelOrder;
+  }
+
+  /**
+   * Cancellation is processed by the same per-symbol command stream as new orders.
+   * That gives the engine a single, deterministic ordering between a fill and a
+   * cancel, instead of letting the API mutate PostgreSQL independently of the book.
+   */
+  async cancelOrder({ orderId, symbol, side }) {
+    const cancelled = await this.onCancelOrder(orderId);
+    if (!cancelled) return false;
+
+    const book = getOrderBook(symbol);
+    book.cancelOrder(orderId, side);
+    // Stop orders do not live in either heap, so they must be removed explicitly.
+    book.stopOrders = book.stopOrders.filter((entry) => entry.order.id !== orderId);
+
+    const snapshot = book.snapshot();
+    await cacheOrderBookSnapshot(symbol, snapshot);
+    await this.onBookUpdate(symbol, snapshot);
+    return true;
   }
 
   async processOrder(order) {
@@ -96,6 +119,10 @@ export class MatchingEngine {
       incomingOrder.remainingQuantity -= fillQty;
       resting.quantity -= fillQty;
 
+      // Settle before sending terminal order updates: settlement consumes the
+      // reservation, while a terminal update releases only any unused remainder.
+      await this.onTrade(trade);
+
       if (resting.quantity === 0) {
         oppositeHeap.pop();
         await this.onOrderUpdate({ id: resting.id, status: "FILLED", remainingQuantity: 0 });
@@ -104,8 +131,6 @@ export class MatchingEngine {
         // (price didn't change so heap order is still valid).
         await this.onOrderUpdate({ id: resting.id, status: "PARTIAL", remainingQuantity: resting.quantity });
       }
-
-      await this.onTrade(trade);
     }
 
     const incomingStatus =

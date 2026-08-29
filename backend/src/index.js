@@ -12,7 +12,7 @@ import { createSocketServer } from "./websocket.js";
 import { connectProducer } from "./kafka/client.js";
 import { startMatchingConsumer } from "./kafka/matchingConsumer.js";
 import { startMarketDataFeed } from "./services/marketDataService.js";
-import { pool } from "./db.js";
+import { pool, ensureSchemaCompatibility } from "./db.js";
 
 const PORT = process.env.PORT || 4000;
 const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5173";
@@ -55,6 +55,7 @@ async function waitForKafka(retries = 20, delayMs = 1500) {
 
 async function main() {
   await waitForPostgres();
+  await ensureSchemaCompatibility();
   await waitForKafka();
 
   const app = express();

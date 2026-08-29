@@ -11,12 +11,20 @@ export function rateLimit({ windowMs = 10_000, max = 20 } = {}) {
     const bucket = buckets.get(key) || { count: 0, resetAt: now + windowMs };
 
     if (now > bucket.resetAt) {
+      // Reset the window and prune this entry so the Map doesn't grow forever
       bucket.count = 0;
       bucket.resetAt = now + windowMs;
     }
 
     bucket.count += 1;
     buckets.set(key, bucket);
+
+    // Periodically sweep stale entries to prevent unbounded memory growth
+    if (buckets.size > 10_000) {
+      for (const [k, b] of buckets) {
+        if (now > b.resetAt) buckets.delete(k);
+      }
+    }
 
     if (bucket.count > max) {
       const retryAfterSec = Math.ceil((bucket.resetAt - now) / 1000);

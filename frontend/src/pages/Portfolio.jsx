@@ -18,11 +18,33 @@ export default function Portfolio() {
     load();
     const socket = getSocket();
     if (!socket) return;
+    // Only refetch from server when a trade changes our actual portfolio.
+    // Price ticks update current prices locally to avoid hammering the API.
+    const onPriceTick = ({ symbol, price }) => {
+      setData(prev => {
+        if (!prev) return prev;
+        const positions = prev.positions.map(p => {
+          if (p.symbol !== symbol) return p;
+          const currentPrice = Number(price);
+          const costBasis = Number(p.average_price) * p.shares;
+          const marketValue = currentPrice * p.shares;
+          return {
+            ...p,
+            currentPrice,
+            marketValue,
+            unrealizedPnl: marketValue - costBasis,
+            unrealizedPnlPct: costBasis > 0 ? ((marketValue - costBasis) / costBasis) * 100 : 0,
+          };
+        });
+        const totalMarketValue = positions.reduce((s, p) => s + p.marketValue, 0);
+        return { ...prev, positions, totalMarketValue, netWorth: Number(prev.user.balance) + totalMarketValue };
+      });
+    };
     socket.on("portfolio:update", load);
-    socket.on("market:price", load);
+    socket.on("market:price", onPriceTick);
     return () => {
       socket.off("portfolio:update", load);
-      socket.off("market:price", load);
+      socket.off("market:price", onPriceTick);
     };
   }, []);
 

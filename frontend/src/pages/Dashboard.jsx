@@ -22,13 +22,23 @@ export default function Dashboard() {
     ]);
     setPortfolio(p);
     setSymbols(m.symbols);
-    setHistory(h => {
-      const next = { ...h };
-      m.symbols.forEach(s => {
-        if (!next[s.symbol]) next[s.symbol] = Array(20).fill({ price: s.price, time: "" });
-      });
-      return next;
-    });
+
+    const histories = await Promise.all(
+      m.symbols.map(async ({ symbol, price }) => {
+        try {
+          const { data } = await api.get(`/market/candles/${symbol}?intervalMinutes=5`);
+          const points = data.candles.map((candle) => ({
+            time: new Date(candle.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+            price: Number(candle.close),
+          }));
+          return [symbol, points.length ? points : [{ price, time: "" }]];
+        } catch (err) {
+          console.warn(`Failed to load chart history for ${symbol}`, err);
+          return [symbol, [{ price, time: "" }]];
+        }
+      })
+    );
+    setHistory(Object.fromEntries(histories));
   }
 
   useEffect(() => {

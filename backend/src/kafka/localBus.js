@@ -9,17 +9,38 @@ import { EventEmitter } from "events";
  * Compose stack continues to exercise real Kafka.
  */
 class LocalBus extends EventEmitter {
+  constructor() {
+    super();
+    this.queues = new Map();
+  }
+
   publish(topic, message) {
-    // Emulate Kafka's at-least-once, async dispatch semantics with a microtask tick
-    // so callers can't accidentally rely on synchronous delivery.
-    queueMicrotask(() => this.emit(topic, message));
+    // Process a topic serially. The orders topic is the local equivalent of a
+    // single Kafka partition: a cancel must not overtake the order it cancels.
+    const queue = this.queues.get(topic) || [];
+    queue.push(message);
+    this.queues.set(topic, queue);
+    if (queue.length === 1) queueMicrotask(() => this._drain(topic));
+  }
+
+  async _drain(topic) {
+    const queue = this.queues.get(topic);
+    while (queue?.length) {
+      const message = queue[0];
+      const handlers = this.listeners(topic);
+      await Promise.all(handlers.map((handler) => Promise.resolve(handler(message))));
+      queue.shift();
+    }
+    this.queues.delete(topic);
   }
 
   subscribe(topic, handler) {
-    this.on(topic, (message) => {
-      Promise.resolve(handler(message)).catch((err) => {
+    this.on(topic, async (message) => {
+      try {
+        await handler(message);
+      } catch (err) {
         console.error(`[local-bus] handler error on topic "${topic}":`, err);
-      });
+      }
     });
   }
 }

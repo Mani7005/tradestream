@@ -9,8 +9,6 @@ services:
       POSTGRES_DB: ${DB_NAME:-tradestream}
       POSTGRES_USER: ${DB_USER:-tradestream}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-tradestream_password_change_me}
-    ports:
-      - "${DB_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./backend/sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
@@ -26,8 +24,6 @@ services:
   redis:
     image: redis:7-alpine
     container_name: tradestream-redis
-    ports:
-      - "6379:6379"
     command: redis-server --appendonly yes
     volumes:
       - redis_data:/data
@@ -57,10 +53,11 @@ services:
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
     healthcheck:
-      test: ["CMD", "kafka-broker-api-versions.sh", "--bootstrap-server", "kafka:9092"]
+      test: ["CMD-SHELL", "cub kafka-ready -b kafka:9092 1 20"]
       interval: 10s
-      timeout: 5s
-      retries: 5
+      timeout: 10s
+      retries: 10
+      start_period: 20s
     networks:
       - tradestream
 
@@ -107,6 +104,7 @@ services:
       BACKEND_URL: ${BACKEND_URL:-http://localhost:4000}
       
       # Database
+      DATABASE_URL: postgresql://${DB_USER:-tradestream}:${DB_PASSWORD:-tradestream_password_change_me}@postgres:5432/${DB_NAME:-tradestream}
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: ${DB_NAME:-tradestream}
@@ -114,11 +112,12 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-tradestream_password_change_me}
       
       # Redis
+      REDIS_URL: redis://redis:6379
       REDIS_HOST: redis
       REDIS_PORT: 6379
       
       # Kafka
-      KAFKA_BROKER: kafka:9092
+      KAFKA_BROKERS: kafka:9092
       KAFKA_CLIENT_ID: tradestream-client
       
       # Auth

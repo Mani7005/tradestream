@@ -17,7 +17,7 @@ export default function OrderBookPage() {
     const socket = getSocket();
     if (!socket) return () => { active = false; };
 
-    socket.emit("subscribe:symbol", symbol);
+    socket.emit("subscribe_market", symbol);
 
     const onBook  = snap => { if (snap.symbol === symbol) setBook(snap); };
     const onTrade = trade => {
@@ -29,7 +29,7 @@ export default function OrderBookPage() {
 
     return () => {
       active = false;
-      socket.emit("unsubscribe:symbol", symbol);
+      socket.emit("unsubscribe_market", symbol);
       socket.off("orderbook:update", onBook);
       socket.off("trade", onTrade);
     };

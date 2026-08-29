@@ -3,8 +3,8 @@ import { pool } from "../db.js";
 import { requireAuth } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import { publishOrder, publishAudit } from "../kafka/client.js";
-import { getOrderBook } from "../matchingEngine/orderBook.js";
 import { SYMBOLS } from "../services/marketDataService.js";
+import { createReservedOrder, ReservationError } from "../services/orderReservationService.js";
 
 const router = Router();
 
@@ -36,24 +36,15 @@ router.post("/", rateLimit({ windowMs: 10_000, max: 15 }), async (req, res) => {
   }
 
   try {
-    // FIXED: Corrected SQL INSERT with proper column and placeholder count
-    const insertRes = await pool.query(
-      `INSERT INTO orders (user_id, symbol, side, order_type, price, stop_price, quantity, remaining_quantity, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-       RETURNING *`,
-      [
-        userId,
-        symbol,
-        side,
-        orderType,
-        orderType === "MARKET" ? null : price,
-        orderType === "STOP_LOSS" ? stopPrice : null,
-        quantity,
-        quantity, // remaining_quantity starts equal to quantity
-        orderType === "STOP_LOSS" ? "PENDING" : "OPEN",
-      ]
-    );
-    const order = insertRes.rows[0];
+    const order = await createReservedOrder({
+      userId,
+      symbol,
+      side,
+      orderType,
+      price: orderType === "MARKET" ? null : price,
+      stopPrice: orderType === "STOP_LOSS" ? stopPrice : null,
+      quantity,
+    });
 
     await publishOrder({
       id: order.id,
@@ -70,40 +61,58 @@ router.post("/", rateLimit({ windowMs: 10_000, max: 15 }), async (req, res) => {
 
     res.status(202).json({ order, message: "Order accepted and sent to the matching engine" });
   } catch (err) {
+    if (err instanceof ReservationError) {
+      return res.status(400).json({ error: err.message });
+    }
     console.error("[orders] place order error:", err);
     res.status(500).json({ error: "Internal server error" });
   }
 });
 
 router.get("/", async (req, res) => {
-  const { status } = req.query;
-  const params = [req.user.id];
-  let sql = `SELECT * FROM orders WHERE user_id = $1`;
-  if (status) {
-    sql += ` AND status = $2`;
-    params.push(status);
+  try {
+    const { status } = req.query;
+    const params = [req.user.id];
+    let sql = `SELECT * FROM orders WHERE user_id = $1`;
+    if (status) {
+      sql += ` AND status = $2`;
+      params.push(status);
+    }
+    sql += ` ORDER BY created_at DESC LIMIT 200`;
+    const result = await pool.query(sql, params);
+    res.json({ orders: result.rows });
+  } catch (err) {
+    console.error("[orders] list orders error:", err);
+    res.status(500).json({ error: "Internal server error" });
   }
-  sql += ` ORDER BY created_at DESC LIMIT 200`;
-  const result = await pool.query(sql, params);
-  res.json({ orders: result.rows });
 });
 
 router.delete("/:id", async (req, res) => {
-  const orderId = Number(req.params.id);
-  const result = await pool.query(`SELECT * FROM orders WHERE id = $1 AND user_id = $2`, [orderId, req.user.id]);
-  const order = result.rows[0];
-  if (!order) return res.status(404).json({ error: "Order not found" });
-  if (!["OPEN", "PARTIAL", "PENDING"].includes(order.status)) {
-    return res.status(400).json({ error: `Cannot cancel order in status ${order.status}` });
+  try {
+    const orderId = Number(req.params.id);
+    const result = await pool.query(`SELECT * FROM orders WHERE id = $1 AND user_id = $2`, [orderId, req.user.id]);
+    const order = result.rows[0];
+    if (!order) return res.status(404).json({ error: "Order not found" });
+    if (!["OPEN", "PARTIAL", "PENDING"].includes(order.status)) {
+      return res.status(400).json({ error: `Cannot cancel order in status ${order.status}` });
+    }
+
+    // A cancel is ordered through the same per-symbol stream as placement. Do not
+    // update the database or a local heap here: either can otherwise get ahead of
+    // the matcher and leave a cancelled order executable.
+    await publishOrder({
+      type: "CANCEL",
+      orderId: order.id,
+      symbol: order.symbol,
+      side: order.side,
+    });
+    await publishAudit("ORDER_CANCEL_REQUESTED", { orderId, userId: req.user.id });
+
+    res.status(202).json({ message: "Cancellation accepted and sent to the matching engine" });
+  } catch (err) {
+    console.error("[orders] cancel order error:", err);
+    res.status(500).json({ error: "Internal server error" });
   }
-
-  const book = getOrderBook(order.symbol);
-  book.cancelOrder(order.id, order.side);
-
-  await pool.query(`UPDATE orders SET status = 'CANCELLED', updated_at = now() WHERE id = $1`, [orderId]);
-  await publishAudit("ORDER_CANCELLED", { orderId, userId: req.user.id });
-
-  res.json({ message: "Order cancelled" });
 });
 
 router.get("/book/:symbol", (req, res) => {

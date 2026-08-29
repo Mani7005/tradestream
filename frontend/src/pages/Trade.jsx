@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { api } from "../lib/api.js";
 import { getSocket } from "../lib/socket.js";
 
@@ -24,10 +24,10 @@ export default function Trade() {
   const [error,     setError]     = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  async function loadOrders() {
+  const loadOrders = useCallback(async () => {
     const { data } = await api.get("/orders");
     setOrders(data.orders);
-  }
+  }, []);
 
   useEffect(() => {
     loadOrders();
@@ -35,7 +35,7 @@ export default function Trade() {
     if (!socket) return;
     socket.on("order:update", loadOrders);
     return () => socket.off("order:update", loadOrders);
-  }, []);
+  }, [loadOrders]);
 
   async function submit(e) {
     e.preventDefault();
@@ -89,7 +89,12 @@ export default function Trade() {
             <button
               type="button"
               className={`side-btn${side === "BUY"  ? " active-buy"  : ""}`}
-              onClick={() => setSide("BUY")}
+              onClick={() => {
+                setSide("BUY");
+                // Buy orders must reserve a known maximum spend. A limit price is
+                // therefore required until a max-notional market-order flow exists.
+                if (orderType !== "LIMIT") setOrderType("LIMIT");
+              }}
             >Buy</button>
             <button
               type="button"
@@ -103,9 +108,10 @@ export default function Trade() {
               <label>Order Type</label>
               <select value={orderType} onChange={e => setOrderType(e.target.value)}>
                 <option value="LIMIT">Limit</option>
-                <option value="MARKET">Market</option>
-                <option value="STOP_LOSS">Stop Loss</option>
+                <option value="MARKET" disabled={side === "BUY"}>Market</option>
+                <option value="STOP_LOSS" disabled={side === "BUY"}>Stop Loss</option>
               </select>
+              {side === "BUY" && <small>Buy orders require a limit price so funds can be reserved.</small>}
             </div>
 
             {orderType === "LIMIT" && (
