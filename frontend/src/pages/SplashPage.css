@@ -346,7 +346,6 @@
   pointer-events: none;
   z-index: 0;
 }
-.sp2-rings-svg { width: 100%; height: 100%; }
 
 /* Order flow particles */
 .sp2-flow-wrap {
@@ -361,6 +360,64 @@
   bottom: 0;
   border-radius: 50%;
   will-change: transform, opacity;
+}
+
+/* Panels wrapper — stacks chart, tickers, order book */
+.sp2-panels {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Chart wrapper */
+.sp2-chart-wrap {
+  background: rgba(13, 16, 21, 0.74);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(214,177,74,0.14);
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.04) inset,
+    0 4px 40px rgba(0,0,0,0.55),
+    0 1px 0 rgba(255,255,255,0.06) inset;
+  overflow: hidden;
+  padding: 18px 20px 14px;
+}
+
+/* Ticker cards row */
+.sp2-tickers-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  position: relative;
+  z-index: 5;
+}
+
+/* Order book wrapper */
+.sp2-ob-wrap {
+  background: rgba(13, 16, 21, 0.74);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.04) inset,
+    0 4px 40px rgba(0,0,0,0.55),
+    0 1px 0 rgba(255,255,255,0.06) inset;
+  overflow: hidden;
+  padding: 14px 16px;
+}
+
+/* GlowRings SVG — positioned behind panels */
+.sp2-rings-svg {
+  position: absolute;
+  inset: -60px;
+  width: calc(100% + 120px);
+  height: calc(100% + 120px);
+  z-index: 0;
+  pointer-events: none;
 }
 
 /* ── Glass cards ────────────────────────────────────────────── */
@@ -595,25 +652,25 @@
     gap: 36px;
   }
   .sp2-visual {
-    min-height: 460px;
+    min-height: 400px;
     max-width: 580px;
     margin: 0 auto;
     width: 100%;
   }
   .sp2-rings-wrap { inset: -40px; }
+  .sp2-tickers-row { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (max-width: 700px) {
   .sp2-nav { padding: 0 20px; height: 56px; }
   .sp2-layout { padding: 12px 20px 48px; }
   .sp2-title { letter-spacing: -1.5px; }
-  .sp2-ticker-grid { grid-template-columns: 1fr 1fr; }
-  .sp2-kpis { gap: 14px; }
+  .sp2-tickers-row { grid-template-columns: repeat(2, 1fr); }
   .sp2-brand-name { font-size: 13px; }
   .sp2-actions { flex-direction: column; max-width: 340px; }
   .sp2-cta, .sp2-ghost { width: 100%; justify-content: center; }
 }
 
 @media (max-width: 400px) {
-  .sp2-ticker-grid { grid-template-columns: 1fr; }
+  .sp2-tickers-row { grid-template-columns: 1fr; }
 }

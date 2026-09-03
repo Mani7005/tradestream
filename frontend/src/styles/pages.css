@@ -9,6 +9,7 @@
   grid-template-columns: 300px 1fr;
   gap: 12px;
   align-items: start;
+  min-width: 0;
 }
 @media (max-width: 860px) { .trade-layout { grid-template-columns: 1fr; } }
 
@@ -48,6 +49,7 @@
   flex-wrap: wrap;
   flex: 1;
   min-width: 0;
+  overflow: hidden;
 }
 
 /* ---- Order Book layout ---- */
@@ -56,6 +58,7 @@
   grid-template-columns: 1fr 280px;
   gap: 12px;
   align-items: start;
+  min-width: 0;
 }
 @media (max-width: 860px) { .ob-layout { grid-template-columns: 1fr; } }
 
@@ -86,6 +89,7 @@
   grid-template-columns: 240px 1fr;
   gap: 12px;
   align-items: start;
+  min-width: 0;
 }
 @media (max-width: 860px) { .portfolio-layout { grid-template-columns: 1fr; } }
 

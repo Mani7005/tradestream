@@ -491,7 +491,8 @@ function useParallax() {
       mx.set((e.clientX / window.innerWidth  - 0.5) * 2);
       my.set((e.clientY / window.innerHeight - 0.5) * 2);
     };
-   
+    window.addEventListener("mousemove", onMove);
+    return () => window.removeEventListener("mousemove", onMove);
   }, []);
 
   return { sx, sy };
@@ -667,23 +668,32 @@ export default function SplashPage() {
               View Live Demo
             </motion.button>
           </motion.div>
-
-          <motion.div className="sp2-kpis" variants={item}>
-            {[
-              
-            ].map((k, i) => (
-              <React.Fragment key={k.v}>
-                {i > 0 && <div className="sp2-kpi-sep" />}
-                <div className="sp2-kpi">
-                  <span className="sp2-kpi-val">{k.v}</span>
-                  <span className="sp2-kpi-lbl">{k.l}</span>
-                </div>
-              </React.Fragment>
-            ))}
-          </motion.div>
         </motion.div>
 
-        
+        {/* ── RIGHT: Visual Panels ── */}
+        <motion.div
+          className="sp2-visual"
+          style={{ x: visX, y: visY }}
+          initial={{ opacity: 0, x: 40 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.9, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <GlowRings />
+          <div className="sp2-panels">
+            <div className="sp2-chart-wrap">
+              <FinancialChart />
+            </div>
+            <div className="sp2-tickers-row">
+              {TICKERS.map((t, i) => (
+                <TickerCard key={t.sym} {...t} delay={0.15 + i * 0.08} />
+              ))}
+            </div>
+            <div className="sp2-ob-wrap">
+              <OrderBookPanel />
+            </div>
+          </div>
+          <FlowParticles />
+        </motion.div>
       </div>
 
       <ScrollCue />
