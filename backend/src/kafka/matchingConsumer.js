@@ -1,7 +1,12 @@
 import { createConsumer, TOPICS, publishTrade, publishAudit, USE_KAFKA } from "./client.js";
 import { localBus } from "./localBus.js";
 import { MatchingEngine } from "../matchingEngine/matchingEngine.js";
-import { cancelReservedOrder, settleReservedTrade, updateOrderStateAndRelease } from "../services/orderReservationService.js";
+import {
+  cancelReservedOrder,
+  getOrderFillState,
+  settleReservedTrade,
+  updateOrderStateAndRelease,
+} from "../services/orderReservationService.js";
 
 /**
  * Starts the consumer that owns the matching engine. In a real exchange this would be
@@ -16,13 +21,23 @@ export async function startMatchingConsumer(io) {
   const engine = new MatchingEngine({
     onTrade: async (trade) => {
       const savedTrade = await settleReservedTrade(trade);
-      await publishTrade(trade);
-      await publishAudit("TRADE_EXECUTED", trade);
+      if (savedTrade.duplicate) return savedTrade;
 
-      io.to(`market:${trade.symbol}`).emit("trade", savedTrade);
-      io.to(`portfolio:${trade.buyerId}`).emit("portfolio:update", { reason: "trade" });
-      io.to(`portfolio:${trade.sellerId}`).emit("portfolio:update", { reason: "trade" });
+      // The fill is committed at this point. A failure to publish or broadcast it
+      // must not be reported to the engine as a failed settlement.
+      try {
+        await publishTrade(trade);
+        await publishAudit("TRADE_EXECUTED", trade);
+
+        io.to(`market:${trade.symbol}`).emit("trade", savedTrade);
+        io.to(`portfolio:${trade.buyerId}`).emit("portfolio:update", { reason: "trade" });
+        io.to(`portfolio:${trade.sellerId}`).emit("portfolio:update", { reason: "trade" });
+      } catch (err) {
+        console.error(`[matching-engine] trade ${savedTrade.id} settled but could not be published:`, err);
+      }
+      return savedTrade;
     },
+    getOrderState: getOrderFillState,
     onBookUpdate: async (symbol, snapshot) => {
       io.to(`market:${symbol}`).emit("orderbook:update", snapshot);
     },
