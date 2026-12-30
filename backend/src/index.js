@@ -14,6 +14,7 @@ import { startMatchingConsumer } from "./kafka/matchingConsumer.js";
 import { startMarketDataFeed } from "./services/marketDataService.js";
 import { startMarketMaker } from "./services/marketMaker.js";
 import { startOrderRecovery } from "./services/orderRecovery.js";
+import { startPriceHistory } from "./services/priceHistory.js";
 import { pool, ensureSchemaCompatibility } from "./db.js";
 
 const PORT = process.env.PORT || 4000;
@@ -108,6 +109,7 @@ async function main() {
   // Before the market maker and before new orders are accepted, so waiting users go first.
   const stopOrderRecovery = await startOrderRecovery();
   startMarketDataFeed(io);
+  const stopPriceHistory = startPriceHistory();
   const stopMarketMaker = await startMarketMaker();
 
   httpServer.listen(PORT, () => {
@@ -117,10 +119,11 @@ async function main() {
   });
 
   // Graceful shutdown
-  process.on("SIGTERM", () => {
+  process.on("SIGTERM", async () => {
     console.log("[shutdown] SIGTERM received, closing server...");
     stopMarketMaker();
     stopOrderRecovery();
+    await stopPriceHistory(); // saves the last few seconds of prices
     httpServer.close(() => {
       console.log("[shutdown] server closed");
       process.exit(0);

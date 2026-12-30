@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addTick, updateCandles, tradeMarkers, priceDomain } from "./chartData.js";
+import { addTick, lastTradingDays, updateCandles, tradeMarkers, priceDomain } from "./chartData.js";
 
 const MIN = 60_000;
 const range = { intervalMinutes: 5, count: 3 };
@@ -29,6 +29,15 @@ test("a new candle starts when the interval is over, and old ones are dropped", 
   const next = updateCandles(candles, 2, 16 * MIN, range);
   assert.deepEqual(next.map((c) => c.t / MIN), [5, 10, 15]);
   assert.deepEqual(next.at(-1), { t: 15 * MIN, open: 2, high: 2, low: 2, close: 2 });
+});
+
+test("a day with missing candles is not filled up with older days", () => {
+  const at = (iso) => ({ t: Date.parse(iso) });
+  const monday = at("2026-12-28T15:00:00Z");
+  const tuesday = [at("2026-12-29T15:00:00Z"), at("2026-12-29T20:55:00Z")];
+  assert.deepEqual(lastTradingDays([monday, ...tuesday], 1), tuesday);
+  assert.deepEqual(lastTradingDays([monday, ...tuesday], 5), [monday, ...tuesday]);
+  assert.deepEqual(lastTradingDays([], 1), []);
 });
 
 test("only the user's visible trades in this symbol are marked, on the nearest point", () => {

@@ -101,18 +101,4 @@ export async function getOrderBookSnapshot(symbol) {
   );
 }
 
-export async function cacheJson(key, value, ttlSeconds) {
-  return safeRedisOp(
-    () => redis.set(key, JSON.stringify(value), "EX", ttlSeconds),
-    () => { memSet(key, JSON.stringify(value), ttlSeconds); }
-  );
-}
-
-export async function getCachedJson(key) {
-  return safeRedisOp(
-    async () => { const raw = await redis.get(key); return raw ? JSON.parse(raw) : null; },
-    () => { const raw = memGet(key); return raw ? JSON.parse(raw) : null; }
-  );
-}
-
 export { redis };

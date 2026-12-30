@@ -31,7 +31,7 @@ React Dashboard (Vite)
 - **Market maker**: a built-in trader keeps buy and sell offers in the book 0.1% either side of the market price, so orders can fill even when no other user is online. Its orders go through the same reservation, matching and settlement path as everyone else's. Turn it off with `MARKET_MAKER_ENABLED=false`.
 - **Event-driven pipeline**: orders are published to Kafka and consumed asynchronously by the matching engine, decoupling order intake from execution the way a real trading system would.
 - **Real-time fan-out**: every trade and order book change is broadcast over WebSockets (Socket.IO) so all connected clients see updates instantly, no polling.
-- **Candlestick aggregation**: OHLCV candles are computed directly from the trades table on a configurable interval.
+- **Candlestick aggregation**: real feed prices are saved as 5-minute candles in PostgreSQL (kept for 30 days) and grouped into longer ones when read. Yahoo Finance only fills gaps, such as when the server was asleep.
 - **Rate limiting**: a token-bucket limiter protects the order placement endpoint from abuse.
 - **Audit log**: every order placement, cancellation, and trade execution is published to a dedicated Kafka topic for traceability.
 
@@ -122,4 +122,4 @@ npm run dev
 
 - The matching engine here runs as a single Kafka consumer for determinism; a production system would shard consumers by symbol.
 - Short selling isn't modeled — sellers must hold the position they're selling.
-- Market data is a simulated random walk seeded from realistic starting prices rather than a live feed; swap `marketDataService.js` for a real AlphaVantage/Yahoo Finance call if needed.
+- Prices come from Finnhub when `FINNHUB_API_KEY` is set. Without it they are a simulated random walk, which is labelled as simulated and never saved as price history.
