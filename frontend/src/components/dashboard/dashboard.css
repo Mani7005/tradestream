@@ -198,6 +198,17 @@
 }
 .chart-pill:hover { color: var(--text-2); border-color: var(--border-2); }
 .chart-pill.active { background: var(--gold-dim); border-color: var(--gold-line); color: var(--gold-text); }
+.chart-controls { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.chart-controls .live-dot { margin-left: 8px; }
+.chart-controls .live-dot.offline { opacity: 0.45; }
+.chart-empty {
+  height: 420px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.chart-tooltip .ohlc { display: grid; grid-template-columns: auto auto; gap: 0 10px; }
 .chart-tooltip {
   background: var(--surface-3);
   border: 1px solid var(--border-2);
