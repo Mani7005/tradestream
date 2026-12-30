@@ -33,7 +33,7 @@ before(async () => {
   recovery = await import("../src/services/orderRecovery.js");
   ({ localBus } = await import("../src/kafka/localBus.js"));
   const { startMatchingConsumer } = await import("../src/kafka/matchingConsumer.js");
-  await startMatchingConsumer({ to: () => ({ emit() {} }) });
+  await startMatchingConsumer();
 });
 
 beforeEach(async () => {

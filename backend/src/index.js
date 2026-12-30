@@ -10,6 +10,7 @@ import marketRoutes from "./routes/market.js";
 
 import { createSocketServer } from "./websocket.js";
 import { connectProducer } from "./kafka/client.js";
+import { startLiveUpdates } from "./kafka/liveUpdates.js";
 import { startMatchingConsumer } from "./kafka/matchingConsumer.js";
 import { startMarketDataFeed } from "./services/marketDataService.js";
 import { startMarketMaker } from "./services/marketMaker.js";
@@ -105,7 +106,8 @@ async function main() {
   const httpServer = http.createServer(app);
   const io = createSocketServer(httpServer, corsOptions);
 
-  await startMatchingConsumer(io);
+  await startLiveUpdates(io); // before the engine, so that its first updates are not missed
+  await startMatchingConsumer();
   // Before the market maker and before new orders are accepted, so waiting users go first.
   const stopOrderRecovery = await startOrderRecovery();
   startMarketDataFeed(io);

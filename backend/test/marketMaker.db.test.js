@@ -40,7 +40,9 @@ before(async () => {
     while (localBus.queues.size > 0) await new Promise((resolve) => setTimeout(resolve, 5));
   };
   const { startMatchingConsumer } = await import("../src/kafka/matchingConsumer.js");
-  await startMatchingConsumer(io);
+  const { startLiveUpdates } = await import("../src/kafka/liveUpdates.js");
+  await startLiveUpdates(io);
+  await startMatchingConsumer();
 
   botId = await mm.fundBot();
   maker = newMaker();
