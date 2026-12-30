@@ -3,6 +3,7 @@ import { pool } from "../db.js";
 import { requireAuth } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import { publishOrder, publishAudit } from "../kafka/client.js";
+import { getOrderBook } from "../matchingEngine/orderBook.js";
 import { SYMBOLS } from "../services/marketDataService.js";
 import { createReservedOrder, ReservationError } from "../services/orderReservationService.js";
 import { isValidPrice, isValidQuantity, MAX_PRICE, MAX_QUANTITY } from "../services/money.js";
