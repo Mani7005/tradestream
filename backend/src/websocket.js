@@ -1,8 +1,7 @@
 import { Server } from "socket.io";
 import { requireAuth } from "./middleware/auth.js";
 import jwt from "jsonwebtoken";
-
-const JWT_SECRET = process.env.JWT_SECRET || "supersecret_change_me";
+import { JWT_SECRET } from "./config/jwt.js";
 
 export function createSocketServer(httpServer, corsOptions = {}) {
   // Configure Socket.IO with proper CORS
@@ -38,6 +37,9 @@ export function createSocketServer(httpServer, corsOptions = {}) {
   // Connection handler
   io.on("connection", (socket) => {
     console.log(`[socket] user ${socket.userId} connected: ${socket.id}`);
+
+    // Every user always receives updates about their own orders and portfolio.
+    socket.join(`portfolio:${socket.userId}`);
 
     // Track user connections
     socket.on("subscribe_market", (symbol) => {

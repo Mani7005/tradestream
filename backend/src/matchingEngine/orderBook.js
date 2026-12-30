@@ -47,6 +47,15 @@ export class OrderBook {
     return entry;
   }
 
+  /** Whether this order is waiting here, as a resting order or an untriggered stop. */
+  has(orderId) {
+    return (
+      this.buyHeap.items.some((entry) => entry.id === orderId) ||
+      this.sellHeap.items.some((entry) => entry.id === orderId) ||
+      this.stopOrders.some((entry) => entry.order.id === orderId)
+    );
+  }
+
   cancelOrder(orderId, side) {
     const heap = side === "BUY" ? this.buyHeap : this.sellHeap;
     return heap.remove((item) => item.id === orderId);

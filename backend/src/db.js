@@ -34,5 +34,7 @@ export async function ensureSchemaCompatibility() {
     ALTER TABLE orders ADD COLUMN IF NOT EXISTS reserved_cash NUMERIC(18, 4) NOT NULL DEFAULT 0;
     ALTER TABLE orders ADD COLUMN IF NOT EXISTS reserved_quantity INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE portfolio_positions ADD COLUMN IF NOT EXISTS reserved_shares INTEGER NOT NULL DEFAULT 0;
+    CREATE INDEX IF NOT EXISTS idx_trades_buy_order ON trades(buy_order_id);
+    CREATE INDEX IF NOT EXISTS idx_trades_sell_order ON trades(sell_order_id);
   `);
 }

@@ -15,26 +15,24 @@ export default function Dashboard() {
   const [selectedSymbol, setSelectedSymbol] = useState("AAPL");
   const prevPrices = useRef({});
 
-  async function load() {
-    const [{ data: p }, { data: m }] = await Promise.all([
-      api.get("/portfolio"),
-      api.get("/market/symbols"),
-    ]);
-    setPortfolio(p);
+  async function loadPortfolio() {
+    const { data } = await api.get("/portfolio");
+    setPortfolio(data);
+  }
+
+  async function loadMarket() {
+    const { data: m } = await api.get("/market/symbols");
     setSymbols(m.symbols);
 
     const histories = await Promise.all(
       m.symbols.map(async ({ symbol, price }) => {
         try {
           const { data } = await api.get(`/market/candles/${symbol}?intervalMinutes=5`);
-          const points = data.candles.map((candle) => ({
-            time: new Date(candle.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-            price: Number(candle.close),
-          }));
-          return [symbol, points.length ? points : [{ price, time: "" }]];
+          const closes = data.candles.slice(-78).map((candle) => Number(candle.close));
+          return [symbol, [...closes, price]];
         } catch (err) {
           console.warn(`Failed to load chart history for ${symbol}`, err);
-          return [symbol, [{ price, time: "" }]];
+          return [symbol, [price]];
         }
       })
     );
@@ -42,7 +40,8 @@ export default function Dashboard() {
   }
 
   useEffect(() => {
-    load();
+    loadPortfolio();
+    loadMarket();
     const socket = getSocket();
     if (!socket) return;
 
@@ -57,23 +56,15 @@ export default function Dashboard() {
       }
       prevPrices.current[symbol] = price;
       setSymbols(prev => prev.map(s => (s.symbol === symbol ? { ...s, price } : s)));
-      setHistory(h => ({
-        ...h,
-        [symbol]: [
-          ...(h[symbol] || []),
-          {
-            time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
-            price,
-          },
-        ].slice(-120),
-      }));
+      // The last sparkline point follows the live price; the earlier ones are 5-minute closes.
+      setHistory(h => ({ ...h, [symbol]: [...(h[symbol] || []).slice(0, -1), price] }));
     };
 
     socket.on("market:price", onPrice);
-    socket.on("portfolio:update", load);
+    socket.on("portfolio:update", loadPortfolio);
     return () => {
       socket.off("market:price", onPrice);
-      socket.off("portfolio:update", load);
+      socket.off("portfolio:update", loadPortfolio);
     };
   }, []);
 

@@ -8,7 +8,7 @@ export default function MarketSection({ symbols, history, selectedSymbol, setSel
   return (
     <div className="market-layout">
       <div className="chart-card">
-        <LiveChart symbol={selectedSymbol} history={history[selectedSymbol] || []} />
+        <LiveChart symbol={selectedSymbol} />
         <div className="chart-pills">
           {symbols.map(s => (
             <button
@@ -27,7 +27,7 @@ export default function MarketSection({ symbols, history, selectedSymbol, setSel
         <div className="watchlist-header">Watchlist</div>
         {symbols.map(stock => {
           const flash  = flashes[stock.symbol];
-          const points = (history[stock.symbol] || []).map(h => h.price);
+          const points = history[stock.symbol] || [];
           return (
             <div
               key={stock.symbol}

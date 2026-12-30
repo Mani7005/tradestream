@@ -1,7 +1,5 @@
 import jwt from "jsonwebtoken";
-
-const JWT_SECRET = process.env.JWT_SECRET || "supersecret_change_me";
-const JWT_EXPIRATION = process.env.JWT_EXPIRATION || "12h";
+import { JWT_SECRET, JWT_EXPIRATION } from "../config/jwt.js";
 
 export function signToken(user) {
   return jwt.sign(

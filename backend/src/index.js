@@ -12,6 +12,8 @@ import { createSocketServer } from "./websocket.js";
 import { connectProducer } from "./kafka/client.js";
 import { startMatchingConsumer } from "./kafka/matchingConsumer.js";
 import { startMarketDataFeed } from "./services/marketDataService.js";
+import { startMarketMaker } from "./services/marketMaker.js";
+import { startOrderRecovery } from "./services/orderRecovery.js";
 import { pool, ensureSchemaCompatibility } from "./db.js";
 
 const PORT = process.env.PORT || 4000;
@@ -103,7 +105,10 @@ async function main() {
   const io = createSocketServer(httpServer, corsOptions);
 
   await startMatchingConsumer(io);
+  // Before the market maker and before new orders are accepted, so waiting users go first.
+  const stopOrderRecovery = await startOrderRecovery();
   startMarketDataFeed(io);
+  const stopMarketMaker = await startMarketMaker();
 
   httpServer.listen(PORT, () => {
     console.log(`[tradestream] backend listening on port ${PORT}`);
@@ -114,6 +119,8 @@ async function main() {
   // Graceful shutdown
   process.on("SIGTERM", () => {
     console.log("[shutdown] SIGTERM received, closing server...");
+    stopMarketMaker();
+    stopOrderRecovery();
     httpServer.close(() => {
       console.log("[shutdown] server closed");
       process.exit(0);

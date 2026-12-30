@@ -3,14 +3,19 @@ import { pool } from "../db.js";
 import { requireAuth } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import { publishOrder, publishAudit } from "../kafka/client.js";
+import { getOrderBook } from "../matchingEngine/orderBook.js";
 import { SYMBOLS } from "../services/marketDataService.js";
 import { createReservedOrder, ReservationError } from "../services/orderReservationService.js";
+import { isValidPrice, isValidQuantity, MAX_PRICE, MAX_QUANTITY } from "../services/money.js";
 
 const router = Router();
 
 router.use(requireAuth);
 
 const VALID_TYPES = ["LIMIT", "MARKET", "STOP_LOSS"];
+const PRICE_RULE = `a number from 0.01 to ${MAX_PRICE} with at most 2 decimal places`;
+
+const isAbsent = (value) => value === undefined || value === null;
 
 router.post("/", rateLimit({ windowMs: 10_000, max: 15 }), async (req, res) => {
   const { symbol, side, quantity, price, stopPrice, orderType = "LIMIT" } = req.body;
@@ -25,14 +30,17 @@ router.post("/", rateLimit({ windowMs: 10_000, max: 15 }), async (req, res) => {
   if (!VALID_TYPES.includes(orderType)) {
     return res.status(400).json({ error: `orderType must be one of ${VALID_TYPES.join(", ")}` });
   }
-  if (!Number.isInteger(quantity) || quantity <= 0) {
-    return res.status(400).json({ error: "quantity must be a positive integer" });
+  if (!isValidQuantity(quantity)) {
+    return res.status(400).json({ error: `quantity must be a positive integer up to ${MAX_QUANTITY}` });
   }
-  if (orderType === "LIMIT" && !(price > 0)) {
-    return res.status(400).json({ error: "price is required for LIMIT orders" });
+  if (orderType === "LIMIT" && !isValidPrice(price)) {
+    return res.status(400).json({ error: `price is required for LIMIT orders and must be ${PRICE_RULE}` });
   }
-  if (orderType === "STOP_LOSS" && !(stopPrice > 0)) {
-    return res.status(400).json({ error: "stopPrice is required for STOP_LOSS orders" });
+  if (orderType === "STOP_LOSS" && !isAbsent(price) && !isValidPrice(price)) {
+    return res.status(400).json({ error: `price must be ${PRICE_RULE}` });
+  }
+  if (orderType === "STOP_LOSS" && !isValidPrice(stopPrice)) {
+    return res.status(400).json({ error: `stopPrice is required for STOP_LOSS orders and must be ${PRICE_RULE}` });
   }
 
   try {
