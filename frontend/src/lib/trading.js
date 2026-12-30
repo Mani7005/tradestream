@@ -39,3 +39,37 @@ export function describeOrder({ id, status, quantity, remaining_quantity: left }
     default: return `Order #${id} is placed and waiting for a matching price.`;
   }
 }
+
+export const COMPANIES = { AAPL: "Apple", MSFT: "Microsoft", NVDA: "Nvidia", TSLA: "Tesla", GOOGL: "Alphabet" };
+export const SYMBOLS = Object.keys(COMPANIES);
+
+export const isWaiting = (order) => ["OPEN", "PARTIAL", "PENDING"].includes(order.status);
+
+/** Cash that is not already held for waiting buy orders. */
+export const availableCash = (portfolio, orders) =>
+  Number(portfolio.user.balance) - orders.filter(isWaiting).reduce((sum, o) => sum + Number(o.reserved_cash), 0);
+
+/** Shares that are not already held for waiting sell orders. */
+export function availableShares(portfolio, orders, symbol) {
+  const owned = portfolio.positions.find((p) => p.symbol === symbol)?.shares ?? 0;
+  const held = orders.filter((o) => o.symbol === symbol && isWaiting(o));
+  return owned - held.reduce((sum, o) => sum + Number(o.reserved_quantity), 0);
+}
+
+/** Today's move since the previous close, or null when the close is not known. */
+export function dayChange(quote) {
+  if (!quote?.previousClose) return null;
+  const amount = quote.price - quote.previousClose;
+  return { amount, percent: (amount / quote.previousClose) * 100 };
+}
+
+const newYorkTime = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "numeric", hourCycle: "h23",
+});
+
+/** Regular US trading hours: Monday to Friday, 9:30 to 16:00 in New York. */
+export function isTradingHours(at = Date.now()) {
+  const parts = Object.fromEntries(newYorkTime.formatToParts(at).map(({ type, value }) => [type, value]));
+  const minutes = Number(parts.hour) * 60 + Number(parts.minute);
+  return !["Sat", "Sun"].includes(parts.weekday) && minutes >= 9 * 60 + 30 && minutes < 16 * 60;
+}

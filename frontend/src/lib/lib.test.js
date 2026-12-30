@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { signedMoney, signedPercent } from "./format.js";
-import { applyPrice, describeOrder, priceToFillNow } from "./trading.js";
+import { applyPrice, availableCash, availableShares, dayChange, describeOrder, isTradingHours, priceToFillNow } from "./trading.js";
 
 test("gains and losses show one sign, in front of the dollar", () => {
   assert.equal(signedMoney(1234.5), "+$1,234.50");
@@ -41,4 +41,29 @@ test("an order's status is described in plain words", () => {
   assert.match(describeOrder({ ...order, status: "PARTIAL" }), /6 of 10/);
   assert.match(describeOrder({ ...order, status: "OPEN" }), /waiting/);
   assert.match(describeOrder({ ...order, status: "FILLED" }), /complete/);
+});
+
+test("money and shares held by waiting orders are not available", () => {
+  const portfolio = { user: { balance: "1000.0000" }, positions: [{ symbol: "AAPL", shares: 10 }] };
+  const orders = [
+    { symbol: "AAPL", status: "OPEN", reserved_cash: "250.5000", reserved_quantity: 0 },
+    { symbol: "AAPL", status: "PARTIAL", reserved_cash: "0.0000", reserved_quantity: 4 },
+    { symbol: "MSFT", status: "OPEN", reserved_cash: "0.0000", reserved_quantity: 3 },
+    { symbol: "AAPL", status: "CANCELLED", reserved_cash: "99.0000", reserved_quantity: 9 },
+  ];
+  assert.equal(availableCash(portfolio, orders), 749.5);
+  assert.equal(availableShares(portfolio, orders, "AAPL"), 6);
+  assert.equal(availableShares(portfolio, [], "TSLA"), 0);
+});
+
+test("the day change is measured from the previous close, and never guessed", () => {
+  assert.deepEqual(dayChange({ price: 99, previousClose: 100 }), { amount: -1, percent: -1 });
+  assert.equal(dayChange({ price: 99 }), null);
+  assert.equal(dayChange(undefined), null);
+});
+
+test("trading hours follow New York", () => {
+  assert.equal(isTradingHours(Date.parse("2026-12-30T14:30:00Z")), true);
+  assert.equal(isTradingHours(Date.parse("2026-12-30T21:00:00Z")), false);
+  assert.equal(isTradingHours(Date.parse("2026-12-27T16:00:00Z")), false);
 });

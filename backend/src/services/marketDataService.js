@@ -23,6 +23,7 @@ const BASE_PRICES = {
 // by trades on this exchange, so quoting from it would let a user walk the price up with
 // tiny trades and then sell to the market maker at the inflated price.
 const referencePrices = new Map(); // symbol -> { price, at }
+const previousCloses = new Map(); // symbol -> price
 const STALE_AFTER_MS = 60_000;
 const recentTicks = new Map(); // symbol -> [{ timestamp, price }]
 const TICK_SPACING_MS = 2_000;
@@ -49,6 +50,11 @@ export function getRecentTicks(symbol) {
 /** True when prices come from the built-in simulation rather than a real market feed. */
 export function isSimulated() {
   return !process.env.FINNHUB_API_KEY;
+}
+
+/** The price at the end of the previous trading day, or null when it is not known. */
+export function getPreviousClose(symbol) {
+  return previousCloses.get(symbol) ?? null;
 }
 
 /** The feed's last price for a symbol, or null before the first one arrives. */
@@ -80,7 +86,9 @@ export function startMarketDataFeed(io) {
           signal: AbortSignal.timeout(5000),
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        recordFeedPrice(symbol, Number((await response.json()).c));
+        const quote = await response.json();
+        recordFeedPrice(symbol, Number(quote.c));
+        if (quote.pc > 0) previousCloses.set(symbol, Number(quote.pc));
       } catch (err) {
         console.warn(`[market] no quote for ${symbol}:`, err.message);
       }
@@ -172,6 +180,7 @@ async function startSimulatedFeed(io) {
   // Seed initial prices into cache
   for (const [symbol, price] of Object.entries(currentPrices)) {
     recordFeedPrice(symbol, price);
+    previousCloses.set(symbol, price);
     setLatestPrice(symbol, price).catch(() => {});
   }
 

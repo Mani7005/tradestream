@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { getLatestPrice } from "../redisClient.js";
 import { getPriceHistory } from "../services/priceHistory.js";
-import { SYMBOLS, getRecentTicks, isSimulated } from "../services/marketDataService.js";
+import { SYMBOLS, getPreviousClose, getRecentTicks, getReferencePrice, isSimulated } from "../services/marketDataService.js";
 
 
 const router = Router();
@@ -21,8 +21,8 @@ router.get("/symbols", async (_req, res) => {
 
   const prices = await Promise.all(
     SYMBOLS.map(async (symbol) => {
-      // 1. Try Redis / in-memory cache first
-      let price = await getLatestPrice(symbol);
+      // 1. The market's price, or the last known one just after a restart
+      let price = getReferencePrice(symbol) ?? await getLatestPrice(symbol);
 
       // 2. If cache misses, try Finnhub (only if key is set)
       if (!price && apiKey) {
@@ -46,6 +46,7 @@ router.get("/symbols", async (_req, res) => {
       return {
         symbol,
         price: Number(price),
+        previousClose: getPreviousClose(symbol),
       };
     })
   );

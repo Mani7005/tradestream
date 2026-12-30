@@ -1,17 +1,12 @@
-import React, { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../lib/authContext.jsx";
+import "./public.css";
 
-export default function Login() {
-  const [mode, setMode] = useState("login");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-
+export default function Login({ creating = false }) {
+  const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [slow, setSlow] = useState(false);
-
   const { login, signup, error, loading, clearError } = useAuth();
-  const navigate = useNavigate();
 
   useEffect(() => {
     if (!loading) return;
@@ -19,107 +14,48 @@ export default function Login() {
     return () => { clearTimeout(timer); setSlow(false); };
   }, [loading]);
 
-  function switchMode(next) {
-    clearError();
-    setMode(next);
-  }
+  const field = (name) => ({
+    name, value: form[name], required: true,
+    onChange: (e) => setForm({ ...form, [name]: e.target.value }),
+  });
 
-  async function handleSubmit(e) {
+  async function submit(e) {
     e.preventDefault();
     try {
-      if (mode === "login") await login(email, password);
-      else await signup(name, email, password);
-      navigate("/dashboard");
-    } catch {}
+      // Once signed in, the app moves on to the terminal by itself.
+      if (creating) await signup(form.name, form.email, form.password);
+      else await login(form.email, form.password);
+    } catch {
+      // The reason is shown below the form.
+    }
   }
 
   return (
-    <div className="login-page">
-      <div className="login-wrap">
-        <Link to="/" className="login-logo" aria-label="Back to the front page">
-          <div className="login-logo-mark">TS</div>
-          <span className="login-logo-name">Trade<em>Stream</em></span>
+    <main className="signin">
+      <Link to="/" className="wordmark">TradeStream</Link>
+      <h1>{creating ? "Open a practice account" : "Sign in"}</h1>
+      <p>{creating ? "You start with $100,000 of practice money." : "Welcome back."}</p>
+      <form onSubmit={submit}>
+        {creating && (
+          <label className="field"><span>Name</span><input {...field("name")} minLength={2} maxLength={100} autoComplete="name" /></label>
+        )}
+        <label className="field"><span>Email</span><input {...field("email")} type="email" autoComplete="email" /></label>
+        <label className="field">
+          <span>Password{creating && " (at least 6 characters)"}</span>
+          <input {...field("password")} type="password" minLength={creating ? 6 : undefined} autoComplete={creating ? "new-password" : "current-password"} />
+        </label>
+        <button className="button" type="submit" disabled={loading}>
+          {loading ? (creating ? "Opening account…" : "Signing in…") : (creating ? "Open account" : "Sign in")}
+        </button>
+        {slow && <div className="message">The free server is waking up. This can take up to a minute.</div>}
+        {error && <div className="message down" role="alert">{error}</div>}
+      </form>
+      <p>
+        {creating ? "Already have an account? " : "New here? "}
+        <Link className="link" to={creating ? "/login" : "/signup"} onClick={clearError}>
+          {creating ? "Sign in" : "Open a practice account"}
         </Link>
-
-        <div className="login-card">
-          <div className="login-card-title">
-            {mode === "login" ? "Sign in to your account" : "Create an account"}
-          </div>
-          <div className="login-card-sub">
-            {mode === "login"
-              ? "Enter your credentials to access the trading terminal."
-              : "Start with $100,000 in simulated capital."}
-          </div>
-
-          <form onSubmit={handleSubmit}>
-            {mode === "signup" && (
-              <div className="field">
-                <label htmlFor="login-name">Full Name</label>
-                <input
-                  id="login-name"
-                  minLength={2}
-                  maxLength={100}
-                  value={name}
-                  onChange={e => setName(e.target.value)}
-                  placeholder="Jane Doe"
-                  autoComplete="name"
-                  required
-                />
-              </div>
-            )}
-
-            <div className="field">
-              <label htmlFor="login-email">Email</label>
-              <input
-                id="login-email"
-                type="email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                autoComplete="email"
-                required
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="login-password">Password</label>
-              <input
-                id="login-password"
-                minLength={mode === "signup" ? 6 : undefined}
-                type="password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                placeholder={mode === "signup" ? "At least 6 characters" : "••••••••"}
-                autoComplete={mode === "login" ? "current-password" : "new-password"}
-                required
-              />
-            </div>
-
-            <button className="login-btn" type="submit" disabled={loading}>
-              {loading
-                ? (mode === "login" ? "Signing in..." : "Creating account...")
-                : (mode === "login" ? "Sign In" : "Create Account")}
-            </button>
-
-            {slow && <div className="login-slow">The free server is waking up. This can take up to a minute.</div>}
-            {error && <div className="login-error" role="alert">{error}</div>}
-          </form>
-        </div>
-
-        <div className="login-switch">
-          {mode === "login" ? (
-            <>
-              Don't have an account?
-              <button type="button" onClick={() => switchMode("signup")}>Create one</button>
-            </>
-          ) : (
-            <>
-              Already have an account?
-              <button type="button" onClick={() => switchMode("login")}>Sign in</button>
-            </>
-          )}
-        </div>
-      </div>
-    </div>
+      </p>
+    </main>
   );
 }
