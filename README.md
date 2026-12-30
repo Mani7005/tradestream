@@ -4,7 +4,9 @@ demo https://tradestream-chi.vercel.app/
 
 DO CREATE A NEW ACCOUNT BY YOUR OWN MAIL ID
 
-A distributed stock trading simulator implementing a real-time limit order book, price-time priority matching engine, Kafka event pipeline, WebSocket market feed, portfolio service, and a React trading dashboard.
+An event-driven stock trading simulator with a real-time limit order book, price-time priority matching engine, Kafka event pipeline, WebSocket market feed, portfolio service, and a React trading terminal.
+
+The API and the matching engine currently run as one Node.js service. They exchange orders and live updates as messages, through Kafka when `KAFKA_BROKERS` is set (as in Docker Compose) and through an in-process queue otherwise. The hosted demo runs without Kafka and Redis.
 
 ## Architecture
 
@@ -29,11 +31,11 @@ React Dashboard (Vite)
 - **Matching engine**: price-time priority matching with full support for partial fills, market orders, and stop-loss orders that convert to market orders once triggered.
 - **Order book**: two binary heaps per symbol — a max-heap for buy orders (highest price wins) and a min-heap for sell orders (lowest price wins) — exactly how real exchanges prioritize orders.
 - **Market maker**: a built-in trader keeps buy and sell offers in the book 0.1% either side of the market price, so orders can fill even when no other user is online. Its orders go through the same reservation, matching and settlement path as everyone else's. Turn it off with `MARKET_MAKER_ENABLED=false`.
-- **Event-driven pipeline**: orders are published to Kafka and consumed asynchronously by the matching engine, decoupling order intake from execution the way a real trading system would.
+- **Event-driven pipeline**: orders are published to a message queue and consumed asynchronously by the matching engine, which decouples order intake from execution. The engine sends its results back as messages too, and never touches a browser connection.
 - **Real-time fan-out**: every trade and order book change is broadcast over WebSockets (Socket.IO) so all connected clients see updates instantly, no polling.
 - **Candlestick aggregation**: real feed prices are saved as 5-minute candles in PostgreSQL (kept for 30 days) and grouped into longer ones when read. Yahoo Finance only fills gaps, such as when the server was asleep.
 - **Rate limiting**: a token-bucket limiter protects the order placement endpoint from abuse.
-- **Audit log**: every order placement, cancellation, and trade execution is published to a dedicated Kafka topic for traceability.
+- **Audit events**: order placements, cancellation requests and trades are published to their own topic. Nothing stores them yet; the permanent record is the `orders` and `trades` tables.
 
 ## Project layout
 
@@ -52,7 +54,8 @@ tradestream/
       seed.js               # creates a demo user
   frontend/
     src/
-      pages/                # Dashboard, Trade, OrderBook, Portfolio, History
+      pages/                # front page, sign-in, trading terminal
+      components/terminal/  # watchlist, chart, order form, order book, account
       lib/                  # api client, socket client, auth context
 ```
 
@@ -113,13 +116,13 @@ npm run dev
 
 **TradeStream – Real-Time Stock Exchange Matching Engine | React, Node.js, PostgreSQL, Redis, Kafka, Socket.IO, Docker**
 
-- Designed and implemented a low-latency stock exchange simulator featuring a price-time priority matching engine using max-heap and min-heap order books, with support for limit, market, and stop-loss orders and partial fills.
-- Built an event-driven order pipeline on Kafka decoupling order intake from matching, with a real-time trading dashboard powered by WebSocket market data, live order book depth, and trade execution feeds.
-- Developed RESTful APIs with JWT authentication, PostgreSQL persistence, Redis caching, rate limiting, and an audit event log for full trade traceability.
+- Designed and implemented a stock exchange simulator featuring a price-time priority matching engine using max-heap and min-heap order books, with support for limit, market, and stop-loss orders and partial fills.
+- Built an event-driven order pipeline with optional Kafka support, decoupling order intake from matching, with a real-time trading dashboard powered by WebSocket market data, live order book depth, and trade execution feeds.
+- Developed RESTful APIs with JWT authentication, PostgreSQL persistence, optional Redis caching, rate limiting, and recovery of open orders after a restart.
 - Containerized the full stack (Postgres, Redis, Kafka, backend, frontend) with Docker Compose for one-command local deployment.
 
 ## Notes / things to extend further
 
-- The matching engine here runs as a single Kafka consumer for determinism; a production system would shard consumers by symbol.
+- The matching engine is a single consumer, which keeps matching deterministic. It still shares its order book with the API through memory, so the two cannot run as separate programs yet.
 - Short selling isn't modeled — sellers must hold the position they're selling.
 - Prices come from Finnhub when `FINNHUB_API_KEY` is set. Without it they are a simulated random walk, which is labelled as simulated and never saved as price history.

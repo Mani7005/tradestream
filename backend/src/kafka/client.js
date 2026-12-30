@@ -5,6 +5,7 @@ export const TOPICS = {
   ORDERS: "orders",
   TRADES: "trades",
   AUDIT: "audit-log",
+  UPDATES: "live-updates",
 };
 
 /**

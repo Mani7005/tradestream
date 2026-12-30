@@ -1,4 +1,5 @@
 import { createConsumer, TOPICS, publishTrade, publishAudit, USE_KAFKA } from "./client.js";
+import { publishUpdate } from "./liveUpdates.js";
 import { localBus } from "./localBus.js";
 import { MatchingEngine } from "../matchingEngine/matchingEngine.js";
 import { getOrderBook } from "../matchingEngine/orderBook.js";
@@ -18,8 +19,9 @@ import {
  * Transparently runs against either a real Kafka topic (when KAFKA_BROKERS is set) or
  * the in-process localBus fallback (free-tier deployments without a managed broker).
  * The matching engine itself doesn't know or care which transport delivered the order.
+ * What users should see goes out as live updates; see liveUpdates.js.
  */
-export async function startMatchingConsumer(io) {
+export async function startMatchingConsumer() {
   const engine = new MatchingEngine({
     onTrade: async (trade) => {
       const savedTrade = await settleReservedTrade(trade);
@@ -31,9 +33,9 @@ export async function startMatchingConsumer(io) {
         await publishTrade(trade);
         await publishAudit("TRADE_EXECUTED", trade);
 
-        io.to(`market:${trade.symbol}`).emit("trade", savedTrade);
-        io.to(`portfolio:${trade.buyerId}`).emit("portfolio:update", { reason: "trade" });
-        io.to(`portfolio:${trade.sellerId}`).emit("portfolio:update", { reason: "trade" });
+        await publishUpdate(`market:${trade.symbol}`, "trade", savedTrade);
+        await publishUpdate(`portfolio:${trade.buyerId}`, "portfolio:update", { reason: "trade" });
+        await publishUpdate(`portfolio:${trade.sellerId}`, "portfolio:update", { reason: "trade" });
       } catch (err) {
         console.error(`[matching-engine] trade ${savedTrade.id} settled but could not be published:`, err);
       }
@@ -41,17 +43,17 @@ export async function startMatchingConsumer(io) {
     },
     getOrderState: getOrderFillState,
     onBookUpdate: async (symbol, snapshot) => {
-      io.to(`market:${symbol}`).emit("orderbook:update", snapshot);
+      await publishUpdate(`market:${symbol}`, "orderbook:update", snapshot);
     },
     onOrderUpdate: async (patch) => {
       const updated = await updateOrderStateAndRelease(patch);
       // Only the order's owner needs this: every open Trade page reloads its orders on it.
-      if (updated) io.to(`portfolio:${updated.userId}`).emit("order:update", updated);
+      if (updated) await publishUpdate(`portfolio:${updated.userId}`, "order:update", updated);
     },
     onCancelOrder: async (orderId) => {
       const order = await cancelReservedOrder(orderId);
       if (!order) return false;
-      io.to(`portfolio:${order.user_id}`).emit("order:update", {
+      await publishUpdate(`portfolio:${order.user_id}`, "order:update", {
         id: order.id,
         status: "CANCELLED",
         remainingQuantity: order.remaining_quantity,
