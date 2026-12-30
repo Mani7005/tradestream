@@ -15,6 +15,8 @@
 
 .trade-form-col { display: flex; flex-direction: column; }
 
+.fill-now { margin-top: 8px; color: var(--gold-text); border-radius: var(--radius-xs); cursor: pointer; }
+
 .order-preview {
   background: var(--surface-2);
   border: 1px solid var(--border);

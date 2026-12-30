@@ -12,6 +12,8 @@ import {
   useSpring,
   useTransform,
 } from "framer-motion";
+import { api } from "../lib/api.js";
+import { summarizeTicks } from "./splashPrices.js";
 import "./SplashPage.css";
 
 /* ─── Constants ─────────────────────────────────────────────── */
@@ -21,12 +23,8 @@ const RED    = "#EA3943";
 const BLUE   = "#3B82F6";
 const BG     = "#07090C";
 
-const TICKERS = [
-  { sym: "NVDA", base: 134.65, dir:  1 },
-  { sym: "AAPL", base: 227.82, dir:  1 },
-  { sym: "TSLA", base: 248.50, dir: -1 },
-  { sym: "MSFT", base: 441.13, dir:  1 },
-];
+const TICKERS = ["NVDA", "AAPL", "TSLA", "MSFT"];
+const PRICE_REFRESH_MS = 15_000;
 
 const CANDLE_DATA = [
   { o:36,h:54,l:30,c:50,up:true  }, { o:50,h:62,l:44,c:58,up:true  },
@@ -268,34 +266,51 @@ function Spark({ data, up }) {
   );
 }
 
-/* ─── Animated ticker card ───────────────────────────────────── */
-const SPARK_BASE = {
-  NVDA: [8,10,9,12,14,11,15,14,16,18],
-  AAPL: [12,11,13,14,12,15,14,16,15,17],
-  TSLA: [16,14,15,13,14,12,13,11,12,10],
-  MSFT: [9,10,11,10,12,11,13,12,14,15],
-};
-
-function TickerCard({ sym, base, dir, delay }) {
-  const [price, setPrice] = useState(base);
-  const [pct,   setPct  ] = useState(dir > 0 ? 2.18 : -0.87);
-  const [spark, setSpark] = useState(SPARK_BASE[sym] || [10,10,10,10,10,10,10,10,10,10]);
-  const up = dir > 0;
+/* ─── Real market prices ─────────────────────────────────────── */
+function useMarketPrices() {
+  const [market, setMarket] = useState({ prices: {}, simulated: false });
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setPrice(p => {
-        const next = p + (Math.random() - 0.46) * 0.3 * dir;
-        const clamped = Math.max(base * 0.95, Math.min(base * 1.05, next));
-        const change = ((clamped - base) / base) * 100;
-        setPct(parseFloat(change.toFixed(2)));
-        setSpark(s => [...s.slice(1), clamped]);
-        return parseFloat(clamped.toFixed(2));
-      });
-    }, 1800 + Math.random() * 1200);
-    return () => clearInterval(interval);
+    let timer;
+    let stopped = false;
+    async function load() {
+      if (!document.hidden) try {
+        const replies = await Promise.all(TICKERS.map(sym => api.get(`/market/ticks/${sym}`)));
+        if (!stopped) setMarket({
+          prices: Object.fromEntries(replies.map(({ data }) => [data.symbol, summarizeTicks(data.ticks)])),
+          simulated: replies[0].data.simulated,
+        });
+      } catch (err) {
+        console.warn("Prices are not available yet", err); // the free server may be waking up
+      }
+      if (!stopped) timer = setTimeout(load, PRICE_REFRESH_MS);
+    }
+    load();
+    return () => { stopped = true; clearTimeout(timer); };
   }, []);
 
+  return market;
+}
+
+/* ─── Ticker cards ───────────────────────────────────────────── */
+function TickerCards() {
+  const { prices, simulated } = useMarketPrices();
+  const loaded = TICKERS.some(sym => prices[sym]);
+  return (
+    <div>
+      <div className="sp2-tickers-row">
+        {TICKERS.map((sym, i) => (
+          <TickerCard key={sym} sym={sym} info={prices[sym]} delay={0.15 + i * 0.08} />
+        ))}
+      </div>
+      <div className="sp2-tickers-note">
+        {!loaded ? "Loading market prices…" : `${simulated ? "Simulated" : "Real market"} prices · change over the last 15 minutes`}
+      </div>
+    </div>
+  );
+}
+
+function TickerCard({ sym, info, delay }) {
   return (
     <motion.div
       className="sp2-ticker-card"
@@ -306,12 +321,12 @@ function TickerCard({ sym, base, dir, delay }) {
     >
       <div className="sp2-tc-row">
         <span className="sp2-tc-sym">{sym}</span>
-        <span className={`sp2-tc-chg ${up ? "sp2-up" : "sp2-dn"}`}>
-          {up ? "+" : ""}{pct.toFixed(2)}%
-        </span>
+        {info?.change && (
+          <span className={`sp2-tc-chg ${info.up ? "sp2-up" : "sp2-dn"}`}>{info.change}</span>
+        )}
       </div>
-      <div className="sp2-tc-price">${price.toFixed(2)}</div>
-      <Spark data={spark} up={up} />
+      <div className="sp2-tc-price">{info?.price ?? "—"}</div>
+      {info?.change && <Spark data={info.line} up={info.up} />}
     </motion.div>
   );
 }
@@ -345,9 +360,7 @@ function OrderBookPanel() {
     <div className="sp2-ob">
       <div className="sp2-ob-hdr">
         <span className="sp2-ob-title">Order Book · NVDA</span>
-        <span className="sp2-live-chip">
-          <span className="sp2-dot sp2-dot-green" />LIVE
-        </span>
+        <span className="sp2-example-chip">Example</span>
       </div>
       {asks.map((row, i) => {
         const qNum = parseInt(row.q.replace(/,/g,""));
@@ -404,37 +417,31 @@ function GlowRings() {
         fill="url(#rg2)"
         animate={{ scale: [1, 1.04, 1], opacity: [0.6, 1, 0.6] }}
         transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-        transformOrigin="300px 300px"
       />
       <motion.circle cx="300" cy="300" r="285"
         stroke={GOLD} strokeWidth="0.4" strokeOpacity="0.12" fill="none"
         animate={{ rotate: 360 }}
         transition={{ duration: 35, repeat: Infinity, ease: "linear" }}
-        transformOrigin="300px 300px"
       />
       <motion.circle cx="300" cy="300" r="215"
         stroke={GOLD} strokeWidth="0.4" strokeOpacity="0.10" strokeDasharray="4 8" fill="none"
         animate={{ rotate: -360 }}
         transition={{ duration: 22, repeat: Infinity, ease: "linear" }}
-        transformOrigin="300px 300px"
       />
       <motion.circle cx="300" cy="300" r="152"
         fill="url(#rg1)"
         animate={{ scale: [1, 1.06, 1], opacity: [0.7, 1, 0.7] }}
         transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut", delay: 1.5 }}
-        transformOrigin="300px 300px"
       />
       <motion.circle cx="300" cy="300" r="152"
         stroke={GOLD} strokeWidth="0.6" strokeOpacity="0.2" fill="none"
         animate={{ rotate: 360 }}
         transition={{ duration: 14, repeat: Infinity, ease: "linear" }}
-        transformOrigin="300px 300px"
       />
       <motion.circle cx="300" cy="300" r="90"
         stroke={GREEN} strokeWidth="0.4" strokeOpacity="0.18" fill="none"
         animate={{ scale: [1, 1.05, 1] }}
         transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-        transformOrigin="300px 300px"
       />
     </svg>
   );
@@ -665,7 +672,7 @@ export default function SplashPage() {
               whileHover={{ scale: 1.03, y: -1 }}
               whileTap={{ scale: 0.97 }}
             >
-              View Live Demo
+              See Live Prices
             </motion.button>
           </motion.div>
         </motion.div>
@@ -683,11 +690,7 @@ export default function SplashPage() {
             <div className="sp2-chart-wrap">
               <FinancialChart />
             </div>
-            <div className="sp2-tickers-row">
-              {TICKERS.map((t, i) => (
-                <TickerCard key={t.sym} {...t} delay={0.15 + i * 0.08} />
-              ))}
-            </div>
+            <div ref={demoRef}><TickerCards /></div>
             <div className="sp2-ob-wrap">
               <OrderBookPanel />
             </div>

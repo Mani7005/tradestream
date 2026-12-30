@@ -203,14 +203,6 @@
   font-weight: 600;
 }
 .hero-candles { width: 100%; height: auto; display: block; }
-.hcp-axis {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 6px;
-  font-size: 9.5px;
-  color: var(--text-4);
-  font-family: var(--font-mono);
-}
 
 .hero-book-panel {
   background: var(--surface);

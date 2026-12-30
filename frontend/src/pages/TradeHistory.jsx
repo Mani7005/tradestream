@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { api } from "../lib/api.js";
+import { getSocket, onReconnect } from "../lib/socket.js";
 import { useAuth } from "../lib/authContext.jsx";
 
 export default function TradeHistory() {
@@ -9,7 +10,18 @@ export default function TradeHistory() {
   const { user } = useAuth();
 
   useEffect(() => {
-    api.get("/portfolio/trades").then(({ data }) => setTrades(data.trades));
+    const load = () => api.get("/portfolio/trades").then(
+      ({ data }) => setTrades(data.trades),
+      (err) => console.warn("Failed to load trades", err)
+    );
+    load();
+    const socket = getSocket();
+    socket?.on("portfolio:update", load); // sent after each of the user's trades
+    const stopReconnect = onReconnect(load);
+    return () => {
+      socket?.off("portfolio:update", load);
+      stopReconnect();
+    };
   }, []);
 
   const filtered = useMemo(() => {

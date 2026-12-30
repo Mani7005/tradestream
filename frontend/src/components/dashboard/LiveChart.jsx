@@ -3,12 +3,11 @@ import {
   ResponsiveContainer, ComposedChart, Area, Bar, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceDot, ReferenceLine,
 } from "recharts";
 import { api } from "../../lib/api.js";
+import { fmt } from "../../lib/format.js";
 import { getSocket } from "../../lib/socket.js";
 import { useAuth } from "../../lib/authContext.jsx";
 import { RANGES, addTick, lastTradingDays, updateCandles, tradeMarkers, priceDomain } from "./chartData.js";
 
-const fmt = n =>
-  Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const clock = (t, seconds) =>
   new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", ...(seconds && { second: "2-digit" }) });
 const day = t => new Date(t).toLocaleDateString([], { day: "numeric", month: "short" });

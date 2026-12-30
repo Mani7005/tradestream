@@ -1,5 +1,4 @@
-const fmt = n =>
-  Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { fmt, signedMoney, signedPercent } from "../../lib/format.js";
 
 export default function HoldingsSection({ portfolio, symbols }) {
   return (
@@ -7,7 +6,7 @@ export default function HoldingsSection({ portfolio, symbols }) {
       <div className="holdings-card">
         <div className="section-header">
           <h3>Your Holdings</h3>
-          <span>{portfolio.positions.length} positions</span>
+          <span>{portfolio.positions.length} {portfolio.positions.length === 1 ? "position" : "positions"}</span>
         </div>
 
         <table className="holdings-table">
@@ -49,9 +48,9 @@ export default function HoldingsSection({ portfolio, symbols }) {
                     <td className="mono">${fmt(mv)}</td>
                     <td>
                       <div className={`holdings-pnl ${positive ? "up" : "down"}`}>
-                        {positive ? "+" : ""}${fmt(pnl)}
+                        {signedMoney(pnl)}
                         <span className="holdings-pnl-pct">
-                          {positive ? "+" : ""}{pnlPct.toFixed(2)}%
+                          {signedPercent(pnlPct)}
                         </span>
                       </div>
                     </td>

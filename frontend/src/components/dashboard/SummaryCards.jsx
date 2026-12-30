@@ -1,5 +1,4 @@
-const fmt = n =>
-  Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { fmt, signedMoney } from "../../lib/format.js";
 
 export default function SummaryCards({ portfolio }) {
   const totalPnl = (portfolio.positions || []).reduce(
@@ -8,12 +7,12 @@ export default function SummaryCards({ portfolio }) {
   const pnlPositive = totalPnl >= 0;
 
   const stats = [
-    { label: "Cash Balance",   value: `$${fmt(portfolio.user.balance)}`,      cls: "",       sub: "Available to trade" },
-    { label: "Holdings Value", value: `$${fmt(portfolio.totalMarketValue)}`,   cls: "gold",   sub: `${portfolio.positions.length} positions` },
+    { label: "Cash Balance",   value: `$${fmt(portfolio.user.balance)}`,      cls: "",       sub: "Includes cash held for open orders" },
+    { label: "Holdings Value", value: `$${fmt(portfolio.totalMarketValue)}`,   cls: "gold",   sub: `${portfolio.positions.length} ${portfolio.positions.length === 1 ? "position" : "positions"}` },
     { label: "Net Worth",      value: `$${fmt(portfolio.netWorth)}`,           cls: "",       sub: "Total account value" },
     {
       label: "Unrealized P&L",
-      value: `${pnlPositive ? "+" : "-"}$${fmt(Math.abs(totalPnl))}`,
+      value: signedMoney(totalPnl),
       cls: pnlPositive ? "green" : "red",
       sub: "Open positions",
     },

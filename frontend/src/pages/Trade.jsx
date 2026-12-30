@@ -1,6 +1,8 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { api } from "../lib/api.js";
-import { getSocket } from "../lib/socket.js";
+import { getSocket, onReconnect } from "../lib/socket.js";
+import { fmt } from "../lib/format.js";
+import { describeOrder, priceToFillNow } from "../lib/trading.js";
 
 const SYMBOLS = ["AAPL", "TSLA", "NVDA", "GOOGL", "MSFT"];
 
@@ -20,13 +22,17 @@ export default function Trade() {
   const [stopPrice, setStopPrice] = useState("");
   const [quantity,  setQuantity]  = useState(10);
   const [orders,    setOrders]    = useState([]);
-  const [message,   setMessage]   = useState(null);
+  const [placed,    setPlaced]    = useState(null); // the order just placed
   const [error,     setError]     = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const loadOrders = useCallback(async () => {
-    const { data } = await api.get("/orders");
-    setOrders(data.orders);
+    try {
+      const { data } = await api.get("/orders");
+      setOrders(data.orders);
+    } catch (err) {
+      console.warn("Failed to load orders", err);
+    }
   }, []);
 
   useEffect(() => {
@@ -34,12 +40,16 @@ export default function Trade() {
     const socket = getSocket();
     if (!socket) return;
     socket.on("order:update", loadOrders);
-    return () => socket.off("order:update", loadOrders);
+    const stopReconnect = onReconnect(loadOrders);
+    return () => {
+      socket.off("order:update", loadOrders);
+      stopReconnect();
+    };
   }, [loadOrders]);
 
   async function submit(e) {
     e.preventDefault();
-    setMessage(null); setError(null); setSubmitting(true);
+    setPlaced(null); setError(null); setSubmitting(true);
     try {
       const { data } = await api.post("/orders", {
         symbol, side, orderType,
@@ -47,7 +57,7 @@ export default function Trade() {
         price:     orderType === "LIMIT"     ? Number(price)     : undefined,
         stopPrice: orderType === "STOP_LOSS" ? Number(stopPrice) : undefined,
       });
-      setMessage(`Order #${data.order.id} placed — ${data.order.status}`);
+      setPlaced(data.order);
       loadOrders();
     } catch (err) {
       setError(err.response?.data?.error || "Failed to place order");
@@ -57,11 +67,29 @@ export default function Trade() {
   }
 
   async function cancel(id) {
+    setError(null);
     try {
       await api.delete(`/orders/${id}`);
       loadOrders();
-    } catch {}
+    } catch (err) {
+      setError(err.response?.data?.error || "Failed to cancel the order");
+    }
   }
+
+  async function fillNow() {
+    setError(null);
+    try {
+      const { data } = await api.get(`/orders/book/${symbol}`);
+      const next = priceToFillNow(data, side);
+      if (next) setPrice(next);
+      else setError(`Nobody is ${side === "BUY" ? "selling" : "buying"} ${symbol} right now. Please try again in a moment.`);
+    } catch (err) {
+      setError(err.response?.data?.error || "Failed to load the current price");
+    }
+  }
+
+  // The list is refreshed on every order update, so this follows the order until it is done.
+  const placedNow = placed && (orders.find(o => o.id === placed.id) ?? placed);
 
   const openOrders = orders.filter(o => ["OPEN","PARTIAL","PENDING"].includes(o.status));
   const recentOrders = orders.slice(0, 20);
@@ -75,13 +103,14 @@ export default function Trade() {
 
           <div className="symbol-tabs">
             {SYMBOLS.map(s => (
-              <div
+              <button
                 key={s}
+                type="button"
                 className={`sym-tab${s === symbol ? " active" : ""}`}
-                onClick={() => setSymbol(s)}
+                onClick={() => { setSymbol(s); setPrice(""); setStopPrice(""); }}
               >
                 {s}
-              </div>
+              </button>
             ))}
           </div>
 
@@ -124,6 +153,9 @@ export default function Trade() {
                   placeholder="0.00"
                   required
                 />
+                <button type="button" className="btn-ghost btn-sm fill-now" onClick={fillNow}>
+                  Use a price that fills now
+                </button>
               </div>
             )}
 
@@ -154,7 +186,7 @@ export default function Trade() {
               <div className="order-preview">
                 <div className="op-row">
                   <span>Estimated Value</span>
-                  <span>${(Number(price) * Number(quantity)).toLocaleString("en-US", { minimumFractionDigits: 2 })}</span>
+                  <span>${fmt(Number(price) * Number(quantity))}</span>
                 </div>
                 <div className="op-row">
                   <span>Symbol</span>
@@ -175,8 +207,8 @@ export default function Trade() {
               {submitting ? "Placing…" : `${side === "BUY" ? "Buy" : "Sell"} ${symbol}`}
             </button>
 
-            {message && <div className="success-msg">{message}</div>}
-            {error   && <div className="error-msg">{error}</div>}
+            {placedNow && <div className="success-msg" role="status">{describeOrder(placedNow)}</div>}
+            {error && <div className="error-msg" role="alert">{error}</div>}
           </form>
         </div>
 
@@ -189,7 +221,7 @@ export default function Trade() {
                 <div className="oor-left">
                   <span className={`badge ${o.side === "BUY" ? "buy" : "sell"}`}>{o.side}</span>
                   <span className="mono" style={{ color: "var(--text)" }}>{o.symbol}</span>
-                  <span className="mono-sm">{o.remaining_quantity}/{o.quantity} sh</span>
+                  <span className="mono-sm">{o.quantity - o.remaining_quantity} of {o.quantity} filled</span>
                   {o.price && <span className="mono-sm">${Number(o.price).toFixed(2)}</span>}
                 </div>
                 <button className="btn-ghost btn-sm" onClick={() => cancel(o.id)}>Cancel</button>
@@ -203,7 +235,7 @@ export default function Trade() {
       <div className="card">
         <div className="card-label mb">Order History</div>
         {recentOrders.length === 0 ? (
-          <div className="empty">No orders yet. Place your first order above.</div>
+          <div className="empty">No orders yet. Place your first order with the form.</div>
         ) : (
           <table className="ts-table">
             <thead>
@@ -213,7 +245,7 @@ export default function Trade() {
                 <th>Side</th>
                 <th>Type</th>
                 <th>Price</th>
-                <th>Qty</th>
+                <th>Filled</th>
                 <th>Status</th>
                 <th></th>
               </tr>
@@ -226,7 +258,7 @@ export default function Trade() {
                   <td><span className={`badge ${o.side === "BUY" ? "buy" : "sell"}`}>{o.side}</span></td>
                   <td className="type-cell">{o.order_type}</td>
                   <td className="mono">{o.price ? `$${Number(o.price).toFixed(2)}` : "—"}</td>
-                  <td className="mono">{o.remaining_quantity}/{o.quantity}</td>
+                  <td className="mono">{o.quantity - o.remaining_quantity}/{o.quantity}</td>
                   <td>
                     <span className={`badge ${STATUS_CLS[o.status] || "status"}`}>
                       {o.status}

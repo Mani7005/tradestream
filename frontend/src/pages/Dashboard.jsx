@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { api } from "../lib/api.js";
-import { getSocket } from "../lib/socket.js";
+import { getSocket, onReconnect } from "../lib/socket.js";
+import { applyPrice } from "../lib/trading.js";
 import DashboardHeader from "../components/dashboard/DashboardHeader";
 import SummaryCards from "../components/dashboard/SummaryCards";
 import MarketSection from "../components/dashboard/MarketSection";
@@ -16,12 +17,22 @@ export default function Dashboard() {
   const prevPrices = useRef({});
 
   async function loadPortfolio() {
-    const { data } = await api.get("/portfolio");
-    setPortfolio(data);
+    try {
+      const { data } = await api.get("/portfolio");
+      setPortfolio(data);
+    } catch (err) {
+      console.warn("Failed to load the portfolio", err);
+    }
   }
 
   async function loadMarket() {
-    const { data: m } = await api.get("/market/symbols");
+    let m;
+    try {
+      m = (await api.get("/market/symbols")).data;
+    } catch (err) {
+      console.warn("Failed to load prices", err);
+      return;
+    }
     setSymbols(m.symbols);
 
     const histories = await Promise.all(
@@ -56,13 +67,16 @@ export default function Dashboard() {
       }
       prevPrices.current[symbol] = price;
       setSymbols(prev => prev.map(s => (s.symbol === symbol ? { ...s, price } : s)));
+      setPortfolio(p => applyPrice(p, symbol, price));
       // The last sparkline point follows the live price; the earlier ones are 5-minute closes.
       setHistory(h => ({ ...h, [symbol]: [...(h[symbol] || []).slice(0, -1), price] }));
     };
 
     socket.on("market:price", onPrice);
     socket.on("portfolio:update", loadPortfolio);
+    const stopReconnect = onReconnect(() => { loadPortfolio(); loadMarket(); });
     return () => {
+      stopReconnect();
       socket.off("market:price", onPrice);
       socket.off("portfolio:update", loadPortfolio);
     };

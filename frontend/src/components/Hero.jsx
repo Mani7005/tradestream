@@ -1,15 +1,11 @@
 import React, { useEffect, useState } from "react";
 import "./Hero.css";
 import { api } from "../lib/api";
-import { getSocket } from "../lib/socket";
+import { getSocket, onReconnect } from "../lib/socket";
+import { signedPercent } from "../lib/format";
 
-const INITIAL = [
-  { s: "AAPL", p: 0, prev: 0, d: 0 },
-  { s: "MSFT", p: 0, prev: 0, d: 0 },
-  { s: "NVDA", p: 0, prev: 0, d: 0 },
-  { s: "TSLA", p: 0, prev: 0, d: 0 },
-  { s: "GOOGL", p: 0, prev: 0, d: 0 },
-];
+// first is the price 15 minutes before the page was opened, which the change is measured from.
+const INITIAL = ["AAPL", "MSFT", "NVDA", "TSLA", "GOOGL"].map(s => ({ s, first: null, p: null }));
 
 function CandleChart() {
   const candles = [
@@ -76,14 +72,13 @@ export default function Hero({ onSignIn }) {
   useEffect(() => {
     async function loadPrices() {
       try {
-        const { data } = await api.get("/market/symbols");
+        const replies = await Promise.all(INITIAL.map(({ s }) => api.get(`/market/ticks/${s}`)));
 
         setTickers(
-          data.symbols.map(s => ({
-            s: s.symbol,
-            p: s.price,
-            prev: s.price,
-            d: 0,
+          replies.map(({ data }) => ({
+            s: data.symbol,
+            first: data.ticks[0]?.price ?? null,
+            p: data.ticks.at(-1)?.price ?? null,
           }))
         );
       } catch (err) {
@@ -98,24 +93,20 @@ export default function Hero({ onSignIn }) {
 
     const onPrice = ({ symbol, price }) => {
       setTickers(prev =>
-        prev.map(stock => {
-          if (stock.s !== symbol) return stock;
-
-          const change = ((price - stock.prev) / stock.prev) * 100;
-
-          return {
-            ...stock,
-            prev: stock.p,
-            p: price,
-            d: isFinite(change) ? change : 0,
-          };
-        })
+        prev.map(stock =>
+          stock.s === symbol ? { ...stock, first: stock.first ?? price, p: price } : stock
+        )
       );
     };
 
     socket.on("market:price", onPrice);
 
-    return () => socket.off("market:price", onPrice);
+    const stopReconnect = onReconnect(loadPrices);
+
+    return () => {
+      socket.off("market:price", onPrice);
+      stopReconnect();
+    };
   }, []);
 
   return (
@@ -130,13 +121,14 @@ export default function Hero({ onSignIn }) {
               <span className="ht-sym">{t.s}</span>
 
               <span className="ht-price">
-                ${t.p.toFixed(2)}
+                {t.p == null ? "—" : `$${t.p.toFixed(2)}`}
               </span>
 
-              <span className={`ht-delta ${t.d >= 0 ? "up" : "down"}`}>
-                {t.d >= 0 ? "+" : ""}
-                {t.d.toFixed(2)}%
-              </span>
+              {t.p != null && (
+                <span className={`ht-delta ${t.p >= t.first ? "up" : "down"}`}>
+                  {signedPercent(((t.p - t.first) / t.first) * 100)}
+                </span>
+              )}
             </div>
           ))}
         </div>
@@ -167,16 +159,10 @@ export default function Hero({ onSignIn }) {
         </div>
       </div>
 
-      <div className="hero-visual">
+      {/* A drawing, not market data. The real chart is in the dashboard below. */}
+      <div className="hero-visual" aria-hidden>
         <div className="hero-chart-panel">
           <CandleChart />
-
-          <div className="hcp-axis">
-            <span>09:30</span>
-            <span>10:30</span>
-            <span>11:30</span>
-            <span>12:30</span>
-          </div>
         </div>
       </div>
     </div>

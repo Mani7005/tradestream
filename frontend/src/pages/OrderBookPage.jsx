@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../lib/api.js";
-import { getSocket } from "../lib/socket.js";
+import { getSocket, onReconnect } from "../lib/socket.js";
 
 const SYMBOLS = ["AAPL", "TSLA", "NVDA", "GOOGL", "MSFT"];
 
@@ -12,12 +12,18 @@ export default function OrderBookPage() {
   useEffect(() => {
     let active = true;
     setTrades([]);
-    api.get(`/orders/book/${symbol}`).then(({ data }) => { if (active) setBook(data); });
+    const load = () => api.get(`/orders/book/${symbol}`).then(
+      ({ data }) => { if (active) setBook(data); },
+      (err) => console.warn("Failed to load the order book", err)
+    );
+    load();
 
     const socket = getSocket();
     if (!socket) return () => { active = false; };
 
     socket.emit("subscribe_market", symbol);
+    // The server forgets the subscription when the connection drops.
+    const stopReconnect = onReconnect(() => { socket.emit("subscribe_market", symbol); load(); });
 
     const onBook  = snap => { if (snap.symbol === symbol) setBook(snap); };
     const onTrade = trade => {
@@ -29,6 +35,7 @@ export default function OrderBookPage() {
 
     return () => {
       active = false;
+      stopReconnect();
       socket.emit("unsubscribe_market", symbol);
       socket.off("orderbook:update", onBook);
       socket.off("trade", onTrade);
@@ -49,13 +56,14 @@ export default function OrderBookPage() {
     <div>
       <div className="symbol-tabs">
         {SYMBOLS.map(s => (
-          <div
+          <button
             key={s}
+            type="button"
             className={`sym-tab${s === symbol ? " active" : ""}`}
             onClick={() => setSymbol(s)}
           >
             {s}
-          </div>
+          </button>
         ))}
       </div>
 

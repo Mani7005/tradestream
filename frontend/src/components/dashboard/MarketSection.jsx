@@ -1,8 +1,7 @@
 import LiveChart from "./LiveChart";
 import Sparkline from "./Sparkline";
 
-const fmt = n =>
-  Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { fmt } from "../../lib/format.js";
 
 export default function MarketSection({ symbols, history, selectedSymbol, setSelectedSymbol, flashes }) {
   return (

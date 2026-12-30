@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/authContext.jsx";
 
 export default function Login() {
@@ -8,8 +8,21 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  const { login, signup, error, loading } = useAuth();
+  const [slow, setSlow] = useState(false);
+
+  const { login, signup, error, loading, clearError } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!loading) return;
+    const timer = setTimeout(() => setSlow(true), 4000);
+    return () => { clearTimeout(timer); setSlow(false); };
+  }, [loading]);
+
+  function switchMode(next) {
+    clearError();
+    setMode(next);
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -23,10 +36,10 @@ export default function Login() {
   return (
     <div className="login-page">
       <div className="login-wrap">
-        <div className="login-logo">
+        <Link to="/" className="login-logo" aria-label="Back to the front page">
           <div className="login-logo-mark">TS</div>
           <span className="login-logo-name">Trade<em>Stream</em></span>
-        </div>
+        </Link>
 
         <div className="login-card">
           <div className="login-card-title">
@@ -41,8 +54,11 @@ export default function Login() {
           <form onSubmit={handleSubmit}>
             {mode === "signup" && (
               <div className="field">
-                <label>Full Name</label>
+                <label htmlFor="login-name">Full Name</label>
                 <input
+                  id="login-name"
+                  minLength={2}
+                  maxLength={100}
                   value={name}
                   onChange={e => setName(e.target.value)}
                   placeholder="Jane Doe"
@@ -53,8 +69,9 @@ export default function Login() {
             )}
 
             <div className="field">
-              <label>Email</label>
+              <label htmlFor="login-email">Email</label>
               <input
+                id="login-email"
                 type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
@@ -65,12 +82,14 @@ export default function Login() {
             </div>
 
             <div className="field">
-              <label>Password</label>
+              <label htmlFor="login-password">Password</label>
               <input
+                id="login-password"
+                minLength={mode === "signup" ? 6 : undefined}
                 type="password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder={mode === "signup" ? "At least 6 characters" : "••••••••"}
                 autoComplete={mode === "login" ? "current-password" : "new-password"}
                 required
               />
@@ -82,7 +101,8 @@ export default function Login() {
                 : (mode === "login" ? "Sign In" : "Create Account")}
             </button>
 
-            {error && <div className="login-error">{error}</div>}
+            {slow && <div className="login-slow">The free server is waking up. This can take up to a minute.</div>}
+            {error && <div className="login-error" role="alert">{error}</div>}
           </form>
         </div>
 
@@ -90,17 +110,15 @@ export default function Login() {
           {mode === "login" ? (
             <>
               Don't have an account?
-              <button type="button" onClick={() => setMode("signup")}>Create one</button>
+              <button type="button" onClick={() => switchMode("signup")}>Create one</button>
             </>
           ) : (
             <>
               Already have an account?
-              <button type="button" onClick={() => setMode("login")}>Sign in</button>
+              <button type="button" onClick={() => switchMode("login")}>Sign in</button>
             </>
           )}
         </div>
-
-       
       </div>
     </div>
   );

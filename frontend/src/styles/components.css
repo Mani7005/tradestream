@@ -87,6 +87,9 @@
 .ts-table td:first-child, .ts-table th:first-child { padding-left: 0; }
 .ts-table td:last-child, .ts-table th:last-child { padding-right: 0; }
 
+/* wide tables scroll inside their card on small screens */
+.card:has(> .ts-table) { overflow-x: auto; }
+
 /* ---- mono numbers ---- */
 .mono { font-family: var(--font-mono); font-size: 11.5px; white-space: nowrap; }
 .mono-sm { font-family: var(--font-mono); font-size: 11px; color: var(--text-3); white-space: nowrap; }

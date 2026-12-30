@@ -395,6 +395,13 @@
   z-index: 5;
 }
 
+.sp2-tickers-note {
+  margin-top: 6px;
+  font-size: 11px;
+  color: #9A958C;
+  text-align: right;
+}
+
 /* Order book wrapper */
 .sp2-ob-wrap {
   background: rgba(13, 16, 21, 0.74);
@@ -467,7 +474,7 @@
 .sp2-up { color: #16C784; }
 .sp2-dn { color: #EA3943; }
 
-.sp2-live-chip {
+.sp2-example-chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -475,16 +482,11 @@
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 1.6px;
-  color: #16C784;
-  border: 1px solid rgba(22,199,132,0.28);
+  color: #9A958C;
+  border: 1px solid rgba(255,255,255,0.16);
   border-radius: 6px;
   padding: 3px 8px;
-  background: rgba(22,199,132,0.07);
-  animation: sp2-chip-blink 2.4s ease-in-out infinite;
-}
-@keyframes sp2-chip-blink {
-  0%,100% { opacity: 1; }
-  50%      { opacity: 0.6; }
+  background: rgba(255,255,255,0.07);
 }
 
 .sp2-chart-svg { width: 100%; height: auto; display: block; }
@@ -617,8 +619,8 @@
 
 /* ── Scroll cue ─────────────────────────────────────────────── */
 .sp2-scroll-cue {
-  position: fixed;
-  bottom: 26px;
+  position: absolute; /* scrolls away instead of covering the page */
+  top: calc(100vh - 60px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 20;
@@ -659,6 +661,7 @@
   }
   .sp2-rings-wrap { inset: -40px; }
   .sp2-tickers-row { grid-template-columns: repeat(2, 1fr); }
+  .sp2-scroll-cue { display: none; }
 }
 
 @media (max-width: 700px) {

@@ -16,6 +16,13 @@ export function getSocket() {
   return socket;
 }
 
+/** Runs fn after a lost connection returns, to catch up on what was missed. Returns the undo. */
+export function onReconnect(fn) {
+  const manager = socket?.io;
+  manager?.on("reconnect", fn);
+  return () => manager?.off("reconnect", fn);
+}
+
 export function disconnectSocket() {
   if (socket) {
     socket.disconnect();

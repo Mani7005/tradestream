@@ -1,17 +1,21 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../lib/api.js";
-import { getSocket } from "../lib/socket.js";
+import { getSocket, onReconnect } from "../lib/socket.js";
+import { fmt, signedMoney, signedPercent } from "../lib/format.js";
+import { applyPrice } from "../lib/trading.js";
 import "../components/dashboard/dashboard.css";
 
-const fmt = n =>
-  Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function Portfolio() {
   const [data, setData] = useState(null);
 
   async function load() {
-    const { data: p } = await api.get("/portfolio");
-    setData(p);
+    try {
+      const { data: p } = await api.get("/portfolio");
+      setData(p);
+    } catch (err) {
+      console.warn("Failed to load the portfolio", err);
+    }
   }
 
   useEffect(() => {
@@ -21,28 +25,13 @@ export default function Portfolio() {
     // Only refetch from server when a trade changes our actual portfolio.
     // Price ticks update current prices locally to avoid hammering the API.
     const onPriceTick = ({ symbol, price }) => {
-      setData(prev => {
-        if (!prev) return prev;
-        const positions = prev.positions.map(p => {
-          if (p.symbol !== symbol) return p;
-          const currentPrice = Number(price);
-          const costBasis = Number(p.average_price) * p.shares;
-          const marketValue = currentPrice * p.shares;
-          return {
-            ...p,
-            currentPrice,
-            marketValue,
-            unrealizedPnl: marketValue - costBasis,
-            unrealizedPnlPct: costBasis > 0 ? ((marketValue - costBasis) / costBasis) * 100 : 0,
-          };
-        });
-        const totalMarketValue = positions.reduce((s, p) => s + p.marketValue, 0);
-        return { ...prev, positions, totalMarketValue, netWorth: Number(prev.user.balance) + totalMarketValue };
-      });
+      setData(prev => applyPrice(prev, symbol, price));
     };
     socket.on("portfolio:update", load);
     socket.on("market:price", onPriceTick);
+    const stopReconnect = onReconnect(load);
     return () => {
+      stopReconnect();
       socket.off("portfolio:update", load);
       socket.off("market:price", onPriceTick);
     };
@@ -61,12 +50,12 @@ export default function Portfolio() {
         <div className="stat-cell">
           <span className="stat-label">Cash Balance</span>
           <span className="stat-value">${fmt(data.user.balance)}</span>
-          <span className="stat-sub">Available to trade</span>
+          <span className="stat-sub">Includes cash held for open orders</span>
         </div>
         <div className="stat-cell">
           <span className="stat-label">Holdings Value</span>
           <span className="stat-value gold">${fmt(totalMv)}</span>
-          <span className="stat-sub">{data.positions.length} positions</span>
+          <span className="stat-sub">{data.positions.length} {data.positions.length === 1 ? "position" : "positions"}</span>
         </div>
         <div className="stat-cell">
           <span className="stat-label">Net Worth</span>
@@ -76,7 +65,7 @@ export default function Portfolio() {
         <div className="stat-cell">
           <span className="stat-label">Unrealized P&amp;L</span>
           <span className={`stat-value ${totalPnl >= 0 ? "green" : "red"}`}>
-            {totalPnl >= 0 ? "+" : "-"}${fmt(Math.abs(totalPnl))}
+            {signedMoney(totalPnl)}
           </span>
           <span className="stat-sub">Open positions</span>
         </div>
@@ -105,7 +94,7 @@ export default function Portfolio() {
                   <div className="alloc-bottom">
                     <span className="mono-sm">${fmt(p.marketValue)}</span>
                     <span className={`mono-sm ${pos ? "up" : "down"}`}>
-                      {pos ? "+" : ""}{fmt(p.unrealizedPnl)}
+                      {signedMoney(p.unrealizedPnl)}
                     </span>
                   </div>
                 </div>
@@ -140,9 +129,9 @@ export default function Portfolio() {
                     <td className="mono">${fmt(p.marketValue)}</td>
                     <td>
                       <span className={`mono ${p.unrealizedPnl >= 0 ? "up" : "down"}`}>
-                        {p.unrealizedPnl >= 0 ? "+" : ""}${fmt(p.unrealizedPnl)}
+                        {signedMoney(p.unrealizedPnl)}
                       </span>
-                      <span className="pnl-pct muted"> ({p.unrealizedPnlPct.toFixed(2)}%)</span>
+                      <span className="pnl-pct muted"> ({signedPercent(p.unrealizedPnlPct)})</span>
                     </td>
                   </tr>
                 ))}
