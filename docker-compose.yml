@@ -121,12 +121,16 @@ services:
       KAFKA_CLIENT_ID: tradestream-client
       
       # Auth
-      JWT_SECRET: ${JWT_SECRET:-your_super_secret_jwt_key_change_this_in_production}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in a .env file next to docker-compose.yml - see README}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-12h}
       
       # Market Data
       YAHOO_FINANCE_TIMEOUT: ${YAHOO_FINANCE_TIMEOUT:-5000}
       MARKET_DATA_UPDATE_INTERVAL: ${MARKET_DATA_UPDATE_INTERVAL:-5000}
+      
+      # Market maker
+      MARKET_MAKER_ENABLED: ${MARKET_MAKER_ENABLED:-true}
+      MARKET_MAKER_INTERVAL_MS: ${MARKET_MAKER_INTERVAL_MS:-3000}
       
       # Logging
       LOG_LEVEL: ${LOG_LEVEL:-info}
