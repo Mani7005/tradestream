@@ -3,17 +3,17 @@ import {
   ResponsiveContainer, ComposedChart, Area, Bar, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceDot, ReferenceLine,
 } from "recharts";
 import { api } from "../../lib/api.js";
-import { getSocket } from "../../lib/socket.js";
-import { useAuth } from "../../lib/authContext.jsx";
+import { fmt, signedMoney, signedPercent } from "../../lib/format.js";
+import { COMPANIES, dayChange, isTradingHours } from "../../lib/trading.js";
+import { getSocket, onPrices, onReconnect } from "../../lib/socket.js";
 import { RANGES, addTick, lastTradingDays, updateCandles, tradeMarkers, priceDomain } from "./chartData.js";
 
-const fmt = n =>
-  Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const POLL_MS = 15_000;
 const clock = (t, seconds) =>
   new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", ...(seconds && { second: "2-digit" }) });
 const day = t => new Date(t).toLocaleDateString([], { day: "numeric", month: "short" });
 
-const sideColor = side => (side === "BUY" ? "var(--green)" : "var(--red)");
+const sideColor = side => (side === "BUY" ? "var(--blue)" : "var(--sell)");
 
 function ChartTooltip({ active, payload, range, markers }) {
   const point = payload?.[0]?.payload;
@@ -56,14 +56,15 @@ function Candle({ x, y, width, height, payload }) {
   );
 }
 
-export default function LiveChart({ symbol }) {
-  const { user } = useAuth();
-  const [range, setRange] = useState("LIVE");
+const NO_TRADES = [];
+
+/** Prices for one stock. On the public front page there is no live connection, so it asks again regularly. */
+export default function LiveChart({ symbol, quote, trades = NO_TRADES, userId }) {
+  // Outside trading hours the last 15 minutes are a flat line, so start with the day.
+  const [range, setRange] = useState(() => (isTradingHours() ? "LIVE" : "1D"));
   const [style, setStyle] = useState("line");
   const [points, setPoints] = useState(null); // null while loading
-  const [trades, setTrades] = useState([]);
   const [simulated, setSimulated] = useState(false);
-  const [online, setOnline] = useState(() => getSocket()?.connected ?? false);
 
   // Load the past for this symbol and range, then let live prices extend it.
   useEffect(() => {
@@ -85,100 +86,77 @@ export default function LiveChart({ symbol }) {
           : ticks.data.ticks.map(({ timestamp, price }) => ({ t: timestamp, close: price })));
       } catch (err) {
         console.warn(`Failed to load chart history for ${symbol}`, err);
-        if (current) setPoints(p => p ?? []);
       }
     }
 
-    const onPrice = (tick) => {
-      if (tick.symbol !== symbol) return;
-      const now = Date.now();
-      setPoints(p => p && (intervalMinutes
-        ? updateCandles(p, tick.price, now, RANGES[range])
-        : addTick(p, tick.price, now)));
-    };
-    const onConnect = () => { setOnline(true); load(); }; // fills the gap after a lost connection
-    const onDisconnect = () => setOnline(false);
-
     setPoints(null);
     load();
-    setOnline(socket?.connected ?? false);
-    socket?.on("market:price", onPrice);
-    socket?.on("connect", onConnect);
-    socket?.on("disconnect", onDisconnect);
+    const timer = socket ? null : setInterval(() => { if (!document.hidden) load(); }, POLL_MS);
+    const stopReconnect = onReconnect(load); // fills the gap after a lost connection
+    const stopPrices = onPrices((latest) => {
+      const price = latest.get(symbol);
+      if (price == null) return;
+      const now = Date.now();
+      if (!intervalMinutes) setPoints((p) => p && addTick(p, price, now));
+      // The day charts cover regular trading hours only.
+      else if (isTradingHours(now)) setPoints((p) => p && updateCandles(p, price, now, RANGES[range]));
+    });
     return () => {
       current = false;
-      socket?.off("market:price", onPrice);
-      socket?.off("connect", onConnect);
-      socket?.off("disconnect", onDisconnect);
+      clearInterval(timer);
+      stopReconnect();
+      stopPrices();
     };
   }, [symbol, range]);
 
-  useEffect(() => {
-    const socket = getSocket();
-    const loadTrades = () =>
-      api.get("/portfolio/trades").then(({ data }) => setTrades(data.trades), () => {});
-    loadTrades();
-    socket?.on("portfolio:update", loadTrades);
-    return () => socket?.off("portfolio:update", loadTrades);
-  }, []);
-
   const data = points ?? [];
-  const markers = useMemo(() => tradeMarkers(trades, data, symbol, user?.id), [trades, points, symbol, user?.id]);
+  const markers = useMemo(() => tradeMarkers(trades, data, symbol, userId), [trades, points, symbol, userId]);
 
   const live = range === "LIVE";
   const candlesticks = style === "candles" && !live;
   const first = data[0]?.open ?? data[0]?.close;
   const last = data.at(-1)?.close;
   const change = last != null ? last - first : 0;
-  const isUp = change >= 0;
-  const sign = isUp ? "+" : "-";
-  const color = isUp ? "var(--green)" : "var(--red)";
+  const color = change >= 0 ? "var(--green)" : "var(--red)";
   const axis = { stroke: "none", tick: { fill: "var(--text-2)", fontSize: 10 } };
 
+  const today = dayChange(quote);
+
   return (
-    <>
-      <div className="chart-top-row">
+    <section className="panel chart" aria-label={`${COMPANIES[symbol]} price chart`}>
+      <div className="chart-head">
         <div>
-          <div className="chart-price-block">
-            <span className="chart-price">{last != null ? `$${fmt(last)}` : "—"}</span>
-            <span className={`chart-change ${isUp ? "up" : "down"}`}>
-              {data.length > 1 && `${sign}$${fmt(Math.abs(change))} (${sign}${Math.abs((change / first) * 100).toFixed(2)}%)`}
+          <div className="chart-name"><b>{symbol}</b>{COMPANIES[symbol]}</div>
+          <span className="chart-price">{quote ? `$${fmt(quote.price)}` : "—"}</span>
+          {today && (
+            <span className={today.amount >= 0 ? "up" : "down"}>
+              {signedMoney(today.amount)} ({signedPercent(today.percent)}) <span className="dim">since last close</span>
             </span>
-          </div>
-          <span className="chart-caption">
-            {symbol} · {simulated ? "Simulated live price" : "Live market price"} · {RANGES[range].caption}
-          </span>
-        </div>
-        <div className="chart-controls">
-          {Object.entries(RANGES).map(([key, { label }]) => (
-            <button
-              key={key} type="button" aria-pressed={key === range}
-              className={`chart-pill${key === range ? " active" : ""}`}
-              onClick={() => setRange(key)}
-            >{label}</button>
-          ))}
-          {!live && (
-            <button
-              type="button" aria-pressed={candlesticks}
-              className={`chart-pill${candlesticks ? " active" : ""}`}
-              onClick={() => setStyle(candlesticks ? "line" : "candles")}
-            >Candles</button>
           )}
-          <span className={`live-dot${online ? "" : " offline"}`}>{online ? "Live" : "Reconnecting"}</span>
+        </div>
+        <div className="segments">
+          {Object.entries(RANGES).map(([key, { label }]) => (
+            <button key={key} type="button" aria-pressed={key === range} onClick={() => setRange(key)}>{label}</button>
+          ))}
+          <button
+            type="button" className="style-toggle" aria-pressed={candlesticks} disabled={live}
+            hidden={live} onClick={() => setStyle(candlesticks ? "line" : "candles")}
+          >Candles</button>
         </div>
       </div>
 
-      <div className="chart-canvas-wrap">
+      <div className="chart-body">
         {data.length < 2 ? (
           <div className="chart-empty">
             {!points ? "Loading chart…" : live ? "Waiting for prices…" : "Collecting price history. A new point is added every few minutes while the market is open."}
           </div>
         ) : (
-          <ResponsiveContainer width="100%" height={420}>
+          <div className="chart-fill">
+          <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={data} margin={{ top: 8, right: 0, left: 8, bottom: 0 }}>
               <defs>
                 <linearGradient id="live-chart-fill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%"   stopColor={color} stopOpacity={0.15} />
+                  <stop offset="0%"   stopColor={color} stopOpacity={0.12} />
                   <stop offset="100%" stopColor={color} stopOpacity={0} />
                 </linearGradient>
               </defs>
@@ -212,8 +190,13 @@ export default function LiveChart({ symbol }) {
               ))}
             </ComposedChart>
           </ResponsiveContainer>
+          </div>
         )}
       </div>
-    </>
+      <div className="chart-note">
+        {simulated ? "Simulated prices" : "Real market prices"}, {RANGES[range].caption}
+        {data.length > 1 && <>: <span className={change >= 0 ? "up" : "down"}>{signedPercent((change / first) * 100)}</span></>}
+      </div>
+    </section>
   );
 }

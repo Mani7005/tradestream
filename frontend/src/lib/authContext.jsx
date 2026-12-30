@@ -8,10 +8,14 @@ const AuthContext = createContext(null);
 const TOKEN_KEY = "tradestream_token";
 const USER_KEY = "tradestream_user";
 
+const errorText = (err, fallback) =>
+  err.response ? err.response.data?.error || fallback : "Could not reach the server. Please try again in a minute.";
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [restored, setRestored] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   // Restore session from localStorage on mount
@@ -32,7 +36,7 @@ export function AuthProvider({ children }) {
         localStorage.removeItem(USER_KEY);
       }
     }
-    setLoading(false);
+    setRestored(true);
   }, []);
 
   const applySession = useCallback((newToken, newUser) => {
@@ -55,7 +59,7 @@ export function AuthProvider({ children }) {
         const { data } = await api.post("/auth/login", { email, password });
         applySession(data.token, data.user);
       } catch (err) {
-        const errorMsg = err.response?.data?.error || "Login failed";
+        const errorMsg = errorText(err, "Login failed");
         setError(errorMsg);
         throw err;
       } finally {
@@ -73,7 +77,7 @@ export function AuthProvider({ children }) {
         const { data } = await api.post("/auth/signup", { name, email, password });
         applySession(data.token, data.user);
       } catch (err) {
-        const errorMsg = err.response?.data?.error || "Signup failed";
+        const errorMsg = errorText(err, "Signup failed");
         setError(errorMsg);
         throw err;
       } finally {
@@ -95,6 +99,18 @@ export function AuthProvider({ children }) {
     disconnectSocket();
   }, []);
 
+  // Logins expire. Without this, an expired one would leave the dashboard loading forever.
+  useEffect(() => {
+    const id = api.interceptors.response.use(undefined, (err) => {
+      if (err.response?.status === 401 && err.config?.headers?.Authorization) {
+        logout();
+        setError("Your session has ended. Please sign in again.");
+      }
+      return Promise.reject(err);
+    });
+    return () => api.interceptors.response.eject(id);
+  }, [logout]);
+
   const clearError = useCallback(() => {
     setError(null);
   }, []);
@@ -113,7 +129,8 @@ export function AuthProvider({ children }) {
         clearError 
       }}
     >
-      {children}
+      {/* Wait for the saved login, or a page refresh would briefly count as signed out. */}
+      {restored && children}
     </AuthContext.Provider>
   );
 }
