@@ -6,9 +6,18 @@ const TICK_SPACING_MS = 2_000;
 export const RANGES = {
   LIVE: { label: "Live", caption: "last 15 minutes" },
   // One US trading day is 78 five-minute candles or 13 half-hour candles.
-  "1D": { label: "1D", caption: "last trading day", intervalMinutes: 5, count: 78 },
-  "5D": { label: "5D", caption: "last 5 trading days", intervalMinutes: 30, count: 65 },
+  "1D": { label: "1D", caption: "last trading day", intervalMinutes: 5, count: 78, days: 1 },
+  "5D": { label: "5D", caption: "last 5 trading days", intervalMinutes: 30, count: 65, days: 5 },
 };
+
+const newYorkDay = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", dateStyle: "short" });
+
+/** Candles of the newest trading days. Counting candles instead would reach into older days when some are missing. */
+export function lastTradingDays(candles, days) {
+  const dayOf = (candle) => newYorkDay.format(candle.t);
+  const wanted = new Set([...new Set(candles.map(dayOf))].slice(-days));
+  return candles.filter((candle) => wanted.has(dayOf(candle)));
+}
 
 /** Adds a live price, keeping one point per 2 seconds and only the last 15 minutes. */
 export function addTick(points, price, now) {

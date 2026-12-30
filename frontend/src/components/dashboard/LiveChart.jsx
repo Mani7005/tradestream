@@ -5,7 +5,7 @@ import {
 import { api } from "../../lib/api.js";
 import { getSocket } from "../../lib/socket.js";
 import { useAuth } from "../../lib/authContext.jsx";
-import { RANGES, addTick, updateCandles, tradeMarkers, priceDomain } from "./chartData.js";
+import { RANGES, addTick, lastTradingDays, updateCandles, tradeMarkers, priceDomain } from "./chartData.js";
 
 const fmt = n =>
   Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -68,7 +68,7 @@ export default function LiveChart({ symbol }) {
   // Load the past for this symbol and range, then let live prices extend it.
   useEffect(() => {
     let current = true;
-    const { intervalMinutes, count } = RANGES[range];
+    const { intervalMinutes, days } = RANGES[range];
     const socket = getSocket();
 
     async function load() {
@@ -81,7 +81,7 @@ export default function LiveChart({ symbol }) {
         if (!current) return;
         setSimulated(ticks.data.simulated);
         setPoints(candles
-          ? candles.data.candles.slice(-count).map(({ timestamp, ...ohlc }) => ({ t: timestamp, ...ohlc }))
+          ? lastTradingDays(candles.data.candles.map(({ timestamp, ...ohlc }) => ({ t: timestamp, ...ohlc })), days)
           : ticks.data.ticks.map(({ timestamp, price }) => ({ t: timestamp, close: price })));
       } catch (err) {
         console.warn(`Failed to load chart history for ${symbol}`, err);
@@ -170,7 +170,9 @@ export default function LiveChart({ symbol }) {
 
       <div className="chart-canvas-wrap">
         {data.length < 2 ? (
-          <div className="chart-empty">{points ? "Waiting for prices…" : "Loading chart…"}</div>
+          <div className="chart-empty">
+            {!points ? "Loading chart…" : live ? "Waiting for prices…" : "Collecting price history. A new point is added every few minutes while the market is open."}
+          </div>
         ) : (
           <ResponsiveContainer width="100%" height={420}>
             <ComposedChart data={data} margin={{ top: 8, right: 0, left: 8, bottom: 0 }}>

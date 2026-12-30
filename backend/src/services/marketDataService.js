@@ -1,5 +1,6 @@
 import WebSocket from "ws";
 import { setLatestPrice } from "../redisClient.js";
+import { recordPrice } from "./priceHistory.js";
 
 export const SYMBOLS = [
   "AAPL",
@@ -110,6 +111,9 @@ export function startMarketDataFeed(io) {
         if (message.type !== "trade") return;
         for (const trade of message.data) {
           recordFeedPrice(trade.s, trade.p);
+          // Only real market trades enter the history: not simulated prices, and not the last
+          // known price loaded at startup, which would look like trading on a holiday.
+          recordPrice(trade.s, trade.p);
           try {
             await setLatestPrice(trade.s, trade.p);
           } catch (err) {

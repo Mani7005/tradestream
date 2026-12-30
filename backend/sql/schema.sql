@@ -130,6 +130,17 @@ CREATE TABLE IF NOT EXISTS market_data (
 
 CREATE INDEX idx_market_symbol_date ON market_data(symbol, data_date DESC);
 
+-- Real market prices as 5-minute candles, behind the 1D and 5D charts
+CREATE TABLE IF NOT EXISTS price_candles (
+    symbol VARCHAR(20) NOT NULL,
+    started_at TIMESTAMPTZ NOT NULL,
+    open NUMERIC(18, 4) NOT NULL,
+    high NUMERIC(18, 4) NOT NULL,
+    low NUMERIC(18, 4) NOT NULL,
+    close NUMERIC(18, 4) NOT NULL,
+    PRIMARY KEY (symbol, started_at)
+);
+
 -- Trigger to update user updated_at timestamp
 CREATE OR REPLACE FUNCTION update_updated_at_column()
 RETURNS TRIGGER AS $$
