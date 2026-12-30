@@ -28,6 +28,7 @@ React Dashboard (Vite)
 
 - **Matching engine**: price-time priority matching with full support for partial fills, market orders, and stop-loss orders that convert to market orders once triggered.
 - **Order book**: two binary heaps per symbol — a max-heap for buy orders (highest price wins) and a min-heap for sell orders (lowest price wins) — exactly how real exchanges prioritize orders.
+- **Market maker**: a built-in trader keeps buy and sell offers in the book 0.1% either side of the market price, so orders can fill even when no other user is online. Its orders go through the same reservation, matching and settlement path as everyone else's. Turn it off with `MARKET_MAKER_ENABLED=false`.
 - **Event-driven pipeline**: orders are published to Kafka and consumed asynchronously by the matching engine, decoupling order intake from execution the way a real trading system would.
 - **Real-time fan-out**: every trade and order book change is broadcast over WebSockets (Socket.IO) so all connected clients see updates instantly, no polling.
 - **Candlestick aggregation**: OHLCV candles are computed directly from the trades table on a configurable interval.
@@ -57,7 +58,15 @@ tradestream/
 
 ## Running it
 
+First generate a login secret. The server refuses to start without one:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
 ### With Docker (recommended)
+
+Create a file named `.env` next to `docker-compose.yml` containing `JWT_SECRET=<the generated value>`, then:
 
 ```bash
 docker compose up --build
@@ -79,7 +88,7 @@ You'll need local Postgres, Redis, and Kafka running, then:
 
 ```bash
 cd backend
-cp .env.example .env   # adjust connection strings if needed
+cp .env.example .env   # set JWT_SECRET, adjust connection strings if needed
 npm install
 npm run seed
 npm run dev

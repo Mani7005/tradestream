@@ -1,6 +1,8 @@
 import { createConsumer, TOPICS, publishTrade, publishAudit, USE_KAFKA } from "./client.js";
 import { localBus } from "./localBus.js";
 import { MatchingEngine } from "../matchingEngine/matchingEngine.js";
+import { getOrderBook } from "../matchingEngine/orderBook.js";
+import { restoreOrder } from "../services/orderRecovery.js";
 import {
   cancelReservedOrder,
   getOrderFillState,
@@ -43,12 +45,13 @@ export async function startMatchingConsumer(io) {
     },
     onOrderUpdate: async (patch) => {
       const updated = await updateOrderStateAndRelease(patch);
-      if (updated) io.emit("order:update", updated);
+      // Only the order's owner needs this: every open Trade page reloads its orders on it.
+      if (updated) io.to(`portfolio:${updated.userId}`).emit("order:update", updated);
     },
     onCancelOrder: async (orderId) => {
       const order = await cancelReservedOrder(orderId);
       if (!order) return false;
-      io.emit("order:update", {
+      io.to(`portfolio:${order.user_id}`).emit("order:update", {
         id: order.id,
         status: "CANCELLED",
         remainingQuantity: order.remaining_quantity,
@@ -57,14 +60,18 @@ export async function startMatchingConsumer(io) {
     },
   });
 
+  async function handle(message) {
+    if (message.type === "CANCEL") return engine.cancelOrder(message);
+    if (message.type === "RESTORE") return restoreOrder(engine, message);
+    // Kafka can deliver an order that recovery has already restored from the database.
+    if (getOrderBook(message.symbol).has(message.id)) return;
+    return engine.processOrder(message);
+  }
+
   if (!USE_KAFKA) {
     localBus.subscribe(TOPICS.ORDERS, async (order) => {
       try {
-        if (order.type === "CANCEL") {
-          await engine.cancelOrder(order);
-        } else {
-          await engine.processOrder(order);
-        }
+        await handle(order);
       } catch (err) {
         console.error("[matching-engine] failed to process order:", err);
       }
@@ -80,12 +87,7 @@ export async function startMatchingConsumer(io) {
   await consumer.run({
     eachMessage: async ({ message }) => {
       try {
-        const order = JSON.parse(message.value.toString());
-        if (order.type === "CANCEL") {
-          await engine.cancelOrder(order);
-        } else {
-          await engine.processOrder(order);
-        }
+        await handle(JSON.parse(message.value.toString()));
       } catch (err) {
         console.error("[matching-engine] failed to process order:", err);
       }

@@ -137,7 +137,7 @@ export async function updateOrderStateAndRelease({ id, status, remainingQuantity
       [status, remainingQuantity, id]
     );
     if (FINAL.has(status)) await releaseReservation(client, order);
-    return { id, status, remainingQuantity };
+    return { id, userId: order.user_id, status, remainingQuantity };
   });
 }
 

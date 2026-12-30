@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { pool } from "../db.js";
 import { cacheJson, getCachedJson, getLatestPrice } from "../redisClient.js";
-import { SYMBOLS } from "../services/marketDataService.js";
+import { SYMBOLS, getRecentTicks, isSimulated } from "../services/marketDataService.js";
 
 
 const router = Router();
@@ -114,6 +114,12 @@ async function getYahooCandles(symbol, intervalMinutes) {
     .filter((candle) => Number.isFinite(candle.close))
     .slice(-500);
 }
+
+router.get("/ticks/:symbol", (req, res) => {
+  const symbol = req.params.symbol.toUpperCase();
+  if (!SYMBOLS.includes(symbol)) return res.status(400).json({ error: "Unknown symbol" });
+  res.json({ symbol, simulated: isSimulated(), ticks: getRecentTicks(symbol) });
+});
 
 router.get("/candles/:symbol", async (req, res) => {
   const symbol = req.params.symbol.toUpperCase();

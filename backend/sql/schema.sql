@@ -66,6 +66,8 @@ CREATE TABLE IF NOT EXISTS trades (
 CREATE INDEX idx_trades_symbol ON trades(symbol);
 CREATE INDEX idx_trades_buyer ON trades(buyer_id);
 CREATE INDEX idx_trades_seller ON trades(seller_id);
+CREATE INDEX idx_trades_buy_order ON trades(buy_order_id);
+CREATE INDEX idx_trades_sell_order ON trades(sell_order_id);
 CREATE INDEX idx_trades_executed_at ON trades(executed_at DESC);
 
 CREATE TABLE IF NOT EXISTS portfolio_positions (
